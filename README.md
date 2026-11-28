@@ -179,8 +179,8 @@ for the list of added repositories and the commit drafts.
 
 ## Releasing
 
-`./scripts/release.sh <version>` tests, builds a signed universal app, a DMG
-and its Sparkle signature into `release-output/`; the DMG is published
+`./scripts/release.sh <version>` tests, builds a signed universal app, then a
+DMG and Sparkle signature for each chip into `release-output/`; the DMGs are published
 through admin.dangkhoabach.vn, and the installed app finds it with Check for
 Updates… (once a day if allowed). `./scripts/install-local.sh` installs a
 build into `/Applications`. See [`docs/release.md`](docs/release.md).

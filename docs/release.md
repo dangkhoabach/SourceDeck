@@ -90,12 +90,14 @@ is checked against `SUPublicEDKey`. Then, in order:
 3. Checks on the built app: signature valid, signed by the local certificate,
    Hardened Runtime on, **only** `disable-library-validation` (no sandbox,
    no `get-task-allow`), both architectures, the version just set.
-4. DMG with `create-dmg`, its SHA-256 next to it, and the Sparkle signature
-   (`.sig`, raw EdDSA) under the `dkb-source-control` account.
+4. One copy per chip (`ditto --arch`, checked for the same files, a single
+   architecture and a valid signature), then for each a DMG with `create-dmg`,
+   its SHA-256 next to it, and the Sparkle signature (`.sig`, raw EdDSA) under
+   the `dkb-source-control` account.
 
 If any step fails, `Info.plist` is put back as it was. Output lands in
-`release-output/<version>/` (gitignored): the `.dmg`, its `.sha256`, its
-`.sig` and the `.app`.
+`release-output/<version>/` (gitignored): a `.dmg`, `.sha256` and `.sig` per
+chip (`-AppleSilicon`, `-Intel`) and the `.app`.
 
 Commit the version bump in `Info.plist` and tag the release only when it is
 decided to keep it (git-rule: commits and tags are made on request).
@@ -103,13 +105,13 @@ decided to keep it (git-rule: commits and tags are made on request).
 ## Uploading a release
 
 admin.dangkhoabach.vn → Apps → "Publish new app" for the first release
-(slug `dkb-source-control`) or "Republish" afterwards, tick macOS and
+(slug `dkb-source-control`) or "Republish" afterwards, tick macOS (Apple Silicon) and macOS (Intel), then
 upload:
 
-| Form field | File |
-|---|---|
-| Installer file | `SourceDeck-<version>.dmg` |
-| Sparkle signature (.sig) | `SourceDeck-<version>.dmg.sig` (paste its contents) |
+| Platform | Installer file | Sparkle signature (.sig) |
+|---|---|---|
+| macOS (Apple Silicon) | `SourceDeck-<version>-AppleSilicon.dmg` | `SourceDeck-<version>-AppleSilicon.dmg.sig` |
+| macOS (Intel) | `SourceDeck-<version>-Intel.dmg` | `SourceDeck-<version>-Intel.dmg.sig` |
 
 Leave the Tauri-format "Updater bundle"/"Signature" fields empty. Compare
 the SHA-256 the script printed with the uploaded file: the DMG and the
@@ -128,9 +130,9 @@ git push origin v<version>
 
 On github.com/dangkhoabach/SourceDeck/releases/new pick that tag, title it
 `SourceDeck <version>` and write the English release notes, then an Install paragraph
-(**Open Anyway** on first launch and **Check for Updates…** for an installed copy) and the
-DMG's SHA-256. Attach the same `SourceDeck-<version>.dmg` that went to the admin panel, not
-a rebuild, and check that the SHA-256 GitHub shows for the asset matches. Older versions get
+(**Open Anyway** on first launch and **Check for Updates…** for an installed copy) and each
+DMG's SHA-256. Attach the same two DMGs (`SourceDeck-<version>-AppleSilicon.dmg`, `SourceDeck-<version>-Intel.dmg`) that went to the admin panel, not
+a rebuild, and check that the SHA-256 GitHub shows for each asset matches. Older versions get
 no GitHub release. Sparkle keeps reading the appcast on `updates.dangkhoabach.vn`; the
 GitHub release is for people who find the app through the repository.
 
