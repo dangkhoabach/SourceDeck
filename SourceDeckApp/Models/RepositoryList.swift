@@ -32,6 +32,8 @@ final class RepositoryList {
     @ObservationIgnored let git: GitProcess
     @ObservationIgnored let signIn: RemoteSignIn
     @ObservationIgnored private var autoFetchTask: Task<Void, Never>?
+    @ObservationIgnored private let network = NetworkMonitor()
+    @ObservationIgnored private var gitWatchTask: Task<Void, Never>?
 
     /// At most this many git processes at once (12
     /// repositories refresh in 87 ms).
@@ -77,6 +79,7 @@ final class RepositoryList {
     /// Existing models are kept (with their state); new records get a model
     /// that refreshes itself at once.
     private func apply(_ records: [RepositoryRecord]) {
+        let listed = Set(models.map(\.id))
         var existing = Dictionary(uniqueKeysWithValues: models.map { ($0.id, $0) })
         models = records.map { record in
             if let model = existing.removeValue(forKey: record.id) {
@@ -89,6 +92,31 @@ final class RepositoryList {
         }
         if case .repository(let id) = selection, !models.contains(where: { $0.id == id }) {
             selection = .dashboard
+        }
+        // Renamed or moved in the list: the same git directories.
+        if Set(models.map(\.id)) != listed { watchGitDirectories() }
+    }
+
+    /// One FSEvents stream over every listed repository's git directory, so
+    /// a fetch, pull, commit or checkout made in Terminal or an editor shows
+    /// within a second in the sidebar, the Dashboard and the menu bar, for
+    /// repositories not on screen too. Only `.git`: a build in a work tree
+    /// would wake them all. Started again when the list changes.
+    private func watchGitDirectories() {
+        gitWatchTask?.cancel()
+        let models = self.models
+        gitWatchTask = Task {
+            var byDirectory: [String: RepositoryModel] = [:]
+            for model in models {
+                if let directory = try? await model.repository.gitDirectory() { byDirectory[directory.path] = model }
+            }
+            guard !byDirectory.isEmpty, !Task.isCancelled else { return }
+            let directories = Array(byDirectory.keys)
+            for await batch in RepositoryWatcher.events(paths: directories) {
+                for directory in WatchFilter.changedGitDirectories(in: batch, among: directories) {
+                    byDirectory[directory]?.scheduleWatchRefresh()
+                }
+            }
         }
     }
 
@@ -184,15 +212,36 @@ final class RepositoryList {
         for model in waiting { await model.run(.fetch, interactive: false) }
     }
 
+    /// The automatic fetch, as SourceTree does it: every repository whose
+    /// last fetch, from here or from anywhere else, is older than `minutes`,
+    /// whether it was opened or not. Nothing when it is off (0), offline or
+    /// in Low Power Mode.
+    func fetchStale(minutes: Int = AppSettings.autoFetchMinutes) async {
+        guard minutes > 0, network.isOnline, !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
+        await forEachModel { await $0.fetchIfStale(olderThan: TimeInterval(minutes * 60)) }
+    }
+
+    /// Back in the app, or the menu bar panel opened: what changed on disk
+    /// shows at once, then what is out of date fetches, the repository on
+    /// screen first.
+    func catchUp() async {
+        await refreshAll()
+        await selectedModel?.fetchIfStale()
+        await fetchStale()
+    }
+
     /// 0 turns it off. Restarted whenever Settings changes the interval.
+    /// Checks every minute, so a repository fetches about `minutes` after
+    /// its last fetch, wherever that was made, and soon after launch.
     func scheduleAutoFetch(minutes: Int) {
         autoFetchTask?.cancel()
         guard minutes > 0 else { return }
         autoFetchTask = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(minutes * 60))
-                guard !Task.isCancelled else { return }
-                await self?.fetchAll()
+            // Time to read the repositories' statuses after launch.
+            try? await Task.sleep(for: .seconds(5))
+            while !Task.isCancelled, self != nil {
+                await self?.fetchStale()
+                try? await Task.sleep(for: .seconds(60))
             }
         }
     }

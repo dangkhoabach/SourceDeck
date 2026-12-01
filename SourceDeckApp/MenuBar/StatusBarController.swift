@@ -49,6 +49,9 @@ final class StatusBarController: NSObject, NSWindowDelegate {
         panel.setFrameOrigin(NSPoint(x: x, y: anchor.minY - size.height - 6))
         panel.makeKeyAndOrderFront(nil)
         button.highlight(true)
+        // The panel doesn't make SourceDeck active, so the main window's
+        // catch-up on activation never runs for it.
+        Task { await AppServices.shared.repositories?.catchUp() }
     }
 
     func closePanel() {

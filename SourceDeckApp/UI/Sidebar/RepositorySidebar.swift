@@ -154,14 +154,40 @@ private struct RepositoryRow: View {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
             }
             if let status = model.status {
-                SyncCounts(head: status.head)
+                SyncCounts(head: status.head, showsBehind: false)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if status.head.upstream != nil, status.head.behind > 0 {
+                    BehindCountBadge(count: status.head.behind)
+                }
                 if !status.isClean {
                     ChangeCountBadge(status: status)
                 }
             }
         }
+    }
+}
+
+/// How many commits a pull would bring, as a solid blue badge, so it can be
+/// read from across the list without opening the repository.
+private struct BehindCountBadge: View {
+    let count: Int
+
+    var body: some View {
+        Text(verbatim: "↓\(count > 999 ? "999+" : String(count))")
+            .font(.caption2.weight(.semibold))
+            .monospacedDigit()
+            .foregroundStyle(.white)
+            .padding(.horizontal, 5)
+            .frame(minWidth: 18, minHeight: 15)
+            .background(.blue, in: Capsule())
+            .fixedSize()
+            .help(summary)
+            .accessibilityLabel(summary)
+    }
+
+    private var summary: String {
+        String(localized: "\(count) commits to pull", bundle: AppLocale.bundle)
     }
 }
 

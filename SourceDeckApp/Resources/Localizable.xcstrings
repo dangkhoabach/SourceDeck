@@ -40,6 +40,16 @@
         }
       }
     },
+    "%lld commits to pull" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld commit cần pull"
+          }
+        }
+      }
+    },
     "%lld conflicted" : {
       "localizations" : {
         "vi" : {

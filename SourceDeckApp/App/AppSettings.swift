@@ -24,12 +24,14 @@ enum AppSettings {
         UserDefaults.standard.string(forKey: pullModeKey).flatMap(PullMode.init(rawValue:)) ?? .fastForwardOnly
     }
 
-    /// 0 = off, the default.
+    /// 0 = off. Every 10 minutes until the user chooses, as SourceTree
+    /// does, so every repository's commits to pull show without opening it.
     static var autoFetchMinutes: Int {
-        UserDefaults.standard.integer(forKey: autoFetchMinutesKey)
+        UserDefaults.standard.object(forKey: autoFetchMinutesKey) as? Int ?? defaultAutoFetchMinutes
     }
 
-    static let autoFetchChoices = [0, 5, 15, 30, 60]
+    static let defaultAutoFetchMinutes = 10
+    static let autoFetchChoices = [0, 5, 10, 15, 30, 60]
 
     /// The diff viewer's last choice: 3 lines of context and whitespace
     /// shown until changed.

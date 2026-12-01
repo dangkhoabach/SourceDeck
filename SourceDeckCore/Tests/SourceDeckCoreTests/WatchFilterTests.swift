@@ -43,6 +43,18 @@ import Testing
 
     /// Real folders from git: what an ignore rule matches itself, not a
     /// folder that merely holds ignored files.
+    @Test func onlyTheGitDirectoriesWhereMoreThanObjectsChangedAreReported() {
+        let directories = ["/r/alpha/.git", "/r/al/.git/", "/r/beta/.git", "/r/gamma/.git"]
+        let batch = [
+            "/r/alpha/.git",                         // FETCH_HEAD, HEAD or the index
+            "/r/beta/.git/objects/3f",               // only new objects
+            "/r/gamma/.git/refs/remotes/origin/",    // a fetched branch
+            "/r/alphabet/.git/refs/heads",           // not listed
+        ]
+        #expect(WatchFilter.changedGitDirectories(in: batch, among: directories) == ["/r/alpha/.git", "/r/gamma/.git"])
+        #expect(WatchFilter.changedGitDirectories(in: [], among: directories).isEmpty)
+    }
+
     @Test func ignoredDirectoriesComeFromGit() async throws {
         let repo = try await TempRepository()
         try repo.write(".gitignore", "build/\n*.log\nnode_modules\n")

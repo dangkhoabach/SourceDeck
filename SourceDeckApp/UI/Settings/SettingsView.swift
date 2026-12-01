@@ -7,7 +7,7 @@ struct SettingsView: View {
     @AppStorage(ThemePreference.key) private var themeRaw = ThemePreference.system.rawValue
     @AppStorage(AppLocale.key) private var languageRaw = AppLocale.systemDefault.rawValue
     @AppStorage(AppSettings.pullModeKey) private var pullModeRaw = PullMode.fastForwardOnly.rawValue
-    @AppStorage(AppSettings.autoFetchMinutesKey) private var autoFetchMinutes = 0
+    @AppStorage(AppSettings.autoFetchMinutesKey) private var autoFetchMinutes = AppSettings.defaultAutoFetchMinutes
     @AppStorage(AppSettings.gitPathKey) private var gitPath = ""
     @State private var gitCheck: GitCheck?
     /// Mirrors Sparkle's own preference for display only: the write goes

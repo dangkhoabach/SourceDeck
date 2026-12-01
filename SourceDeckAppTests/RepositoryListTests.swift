@@ -128,4 +128,67 @@ import Testing
         for _ in 0..<100 where model.avatarImage != nil { try await Task.sleep(for: .milliseconds(20)) }
         #expect(model.record.avatar == nil && model.avatarImage == nil)
     }
+
+    /// Setup steps that are shorter as a shell line than as git calls.
+    private func sh(_ script: String) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", script]
+        try? process.run()
+        process.waitUntilExit()
+        #expect(process.terminationStatus == 0, "\(script)")
+    }
+
+    @Test func theAutomaticFetchReachesRepositoriesNotOpenedOnlyOnceStale() async throws {
+        let mine = try await makeFolder(repository: false)
+        let remote = mine.path + "-remote.git", theirs = mine.path + "-theirs"
+        defer { [mine.path, remote, theirs].forEach { try? FileManager.default.removeItem(atPath: $0) } }
+        let identity = "-c user.name=Test -c user.email=test@example.com -c commit.gpgsign=false"
+        let theirsPush = "cd '\(theirs)' && git \(identity) commit -q --allow-empty -m theirs && git push -q"
+        sh("""
+            git init -q --bare '\(remote)' && cd '\(mine.path)' && git init -q -b main && git remote add origin '\(remote)' \
+            && git \(identity) commit -q --allow-empty -m one && git push -q -u origin main \
+            && git clone -q '\(remote)' '\(theirs)' && \(theirsPush)
+            """)
+        let list = RepositoryList(database: try AppDatabase.inMemory(), git: git)
+        await list.add([mine], select: false)
+        try await waitForModels(list, count: 1)
+        let model = try #require(list.models.first)
+        for _ in 0..<100 where model.status == nil || model.isRefreshing { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(list.selectedModel !== model && model.lastFetch == nil && model.status?.head.behind == 0)
+
+        // Off fetches nothing.
+        await list.fetchStale(minutes: 0)
+        #expect(model.lastFetch == nil)
+
+        // Never fetched: it fetches, unopened.
+        await list.fetchStale(minutes: 10)
+        let fetched = try #require(model.lastFetch)
+        #expect(model.status?.head.behind == 1)
+
+        // Fetched within the interval: not again.
+        sh(theirsPush)
+        await list.fetchStale(minutes: 10)
+        #expect(model.lastFetch == fetched && model.status?.head.behind == 1)
+    }
+
+    @Test func aCommitMadeOutsideShowsInARepositoryNotOnScreen() async throws {
+        let repo = try await makeFolder(repository: true)
+        defer { try? FileManager.default.removeItem(at: repo) }
+        let commit = "cd '\(repo.path)' && git -c user.name=Test -c user.email=test@example.com -c commit.gpgsign=false commit -q --allow-empty -m"
+        sh("\(commit) one")
+        let list = RepositoryList(database: try AppDatabase.inMemory(), git: git)
+        await list.add([repo], select: false)
+        try await waitForModels(list, count: 1)
+        let model = try #require(list.models.first)
+        for _ in 0..<100 where model.lastCommit == nil || model.isRefreshing { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(list.selectedModel !== model && model.lastCommit?.message == "one")
+        // The stream starts once the git directory is known.
+        try await Task.sleep(for: .milliseconds(500))
+
+        // As in Terminal: nothing in the app asks for a refresh.
+        sh("\(commit) two")
+        for _ in 0..<150 where model.lastCommit?.message != "two" { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(model.lastCommit?.message == "two")
+    }
 }

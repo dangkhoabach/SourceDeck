@@ -19,9 +19,11 @@ struct BranchLabel: View {
 }
 
 /// "↑2 ↓1" against the upstream; nothing when level, "no upstream" when
-/// the branch was never published.
+/// the branch was never published. The sidebar draws the count to pull as
+/// a badge of its own (`showsBehind: false`).
 struct SyncCounts: View {
     let head: BranchHead
+    var showsBehind = true
 
     var body: some View {
         if head.upstream == nil {
@@ -31,7 +33,7 @@ struct SyncCounts: View {
         } else {
             HStack(spacing: 6) {
                 if head.ahead > 0 { Text("↑\(head.ahead)").help("Commits to push") }
-                if head.behind > 0 { Text("↓\(head.behind)").help("Commits to pull") }
+                if showsBehind, head.behind > 0 { Text("↓\(head.behind)").help("Commits to pull") }
             }
             .monospacedDigit()
         }

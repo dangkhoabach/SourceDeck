@@ -28,8 +28,8 @@ Three things set it apart from a general-purpose client:
   name on grey, or a picture or logo chosen from the repository's menu in the
   sidebar or on the Dashboard.
 - **Dashboard** of every added repository: branch, ahead and behind, staged,
-  changed and new files, the last commit; refresh all, fetch all, optional
-  automatic fetch. Add a repository by cloning it from a URL, choosing a
+  changed and new files, the last commit; refresh all, fetch all, automatic
+  fetch. Add a repository by cloning it from a URL, choosing a
   folder, dropping it on the sidebar or scanning a folder for repositories.
 - **Menu bar panel** with the same list in short: each repository's branch,
   ahead and behind and how many files changed, one click to open it.
@@ -62,9 +62,14 @@ Three things set it apart from a general-purpose client:
 - **Fetch, Pull, Push** with git's own output in a log (⌥⌘L) and a one-line
   explanation of each failure. A branch that was never published asks before
   its first push. Pull and Push show how many commits they would bring or
-  send. The repository on screen fetches in the background when it is opened
-  or the app comes back to the front and its last fetch is over 5 minutes
-  old; when that was is shown above the files and on the Dashboard. Behind
+  send. Every repository, opened or not, fetches in the background once its
+  last fetch, from here or anywhere else, is over 10 minutes old (Settings:
+  off, or 5 to 60 minutes), except offline or in Low Power Mode; the
+  repository on screen after 5 minutes, when it is opened or the app or the
+  menu bar panel comes to the front. A fetch, pull or commit made in
+  Terminal or an editor shows within a second, and the sidebar marks the
+  commits to pull with a blue ↓ badge. When the last fetch was is shown
+  above the files and on the Dashboard. Behind
   its upstream, the branch's History lists the commits a pull would bring,
   marked ↓.
 - **Sign In** when an HTTPS remote wants an account: push, pull, fetch or

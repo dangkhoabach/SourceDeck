@@ -36,6 +36,18 @@ public struct WatchFilter: Sendable, Equatable {
         }
     }
 
+    /// Of a batch from one stream over several repositories' git
+    /// directories, those where something besides `objects/` changed: refs,
+    /// HEAD, FETCH_HEAD, the index. A fetch, pull, commit or checkout made
+    /// anywhere touches them.
+    public static func changedGitDirectories(in batch: [String], among gitDirectories: [String]) -> Set<String> {
+        let folders = batch.map(folder)
+        return Set(gitDirectories.filter { directory in
+            let root = folder(directory)
+            return folders.contains { $0.hasPrefix(root) && !$0.hasPrefix(root + "objects/") }
+        })
+    }
+
     /// With exactly one trailing "/", so "build/" never matches "builder/".
     static func folder(_ path: String) -> String {
         path.hasSuffix("/") ? path : path + "/"

@@ -203,14 +203,15 @@ final class RepositoryModel: Identifiable {
     /// How old a fetch can be before the repository on screen fetches again.
     static let staleFetch: TimeInterval = 5 * 60
 
-    /// When the repository is on screen: fetched in the background if its
-    /// branch has an upstream and neither a fetch nor a try at one came in
-    /// the last 5 minutes, so the counts to pull and push are worth reading.
-    /// Never asks to sign in.
-    func fetchIfStale() async {
+    /// Fetched in the background if its branch has an upstream and neither a
+    /// fetch, from here or anywhere else, nor a try at one came within `age`
+    /// (5 minutes for the repository on screen, the Settings interval for
+    /// the automatic fetch), so the counts to pull and push are worth
+    /// reading. Never asks to sign in.
+    func fetchIfStale(olderThan age: TimeInterval = staleFetch) async {
         guard status?.head.upstream != nil, runningOperation == nil else { return }
         let last = [lastFetch, lastFetchAttempt].compactMap { $0 }.max()
-        guard last.map({ Date.now.timeIntervalSince($0) > Self.staleFetch }) ?? true else { return }
+        guard last.map({ Date.now.timeIntervalSince($0) > age }) ?? true else { return }
         lastFetchAttempt = .now
         await run(.fetch, interactive: false)
     }
@@ -269,7 +270,9 @@ final class RepositoryModel: Identifiable {
 
     /// 0.4 s after the first change, so an editor's save (temp file,
     /// rename) is read once, and at most once a second during a storm.
-    private func scheduleWatchRefresh() {
+    /// Also called by the list's watch over every git directory, so a
+    /// repository not on screen follows a fetch or commit made elsewhere.
+    func scheduleWatchRefresh() {
         guard watchRefresh == nil else { return }
         let delay = max(.milliseconds(400), lastWatchRefresh + .seconds(1) - .now)
         watchRefresh = Task {
@@ -280,8 +283,11 @@ final class RepositoryModel: Identifiable {
             guard writesInFlight == 0 else { return }
             lastWatchRefresh = .now
             await refresh()
-            // A build may have just made a new ignored folder.
-            if let ignored = try? await repository.ignoredDirectories() { watchFilter?.update(ignoredDirectories: ignored) }
+            // A build may have just made a new ignored folder. Only the
+            // repository on screen watches its work tree.
+            if watchFilter != nil, let ignored = try? await repository.ignoredDirectories() {
+                watchFilter?.update(ignoredDirectories: ignored)
+            }
         }
     }
 }
