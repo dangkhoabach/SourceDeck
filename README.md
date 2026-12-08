@@ -1,5 +1,7 @@
 # SourceDeck
 
+![Picking two lines in a diff and staging only those](docs/screenshots/stage-lines.webp)
+
 A native macOS Git client for daily work, built to replace Sourcetree for
 the things it is actually used for: seeing what changed, staging files, hunks
 and single lines, reading diffs, committing, pushing and pulling, and reading
