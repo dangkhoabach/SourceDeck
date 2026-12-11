@@ -31,7 +31,7 @@
 	<key>NSDownloadsFolderUsageDescription</key>
 	<string>SourceDeck runs git in the repositories you add. This one is inside your Downloads folder.</string>
 	<key>SUFeedURL</key>
-	<string>https://updates.dangkhoabach.vn/dkb-source-control/appcast.xml</string>
+	<string>https://updates.dangkhoabach.vn/sourcedeck/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>YhgFzyzDFN6ZhjsyWIB3gnVhRBlbxZEvKhALp8fwPLw=</string>
 	<key>SUScheduledCheckInterval</key>

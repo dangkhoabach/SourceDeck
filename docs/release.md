@@ -4,7 +4,7 @@ Everything runs locally on this Mac — no CI secrets, no GitHub Releases.
 Same manual-publish model as SignalBar / FoldAway: build and sign
 here, upload by hand to admin.dangkhoabach.vn, and Sparkle inside the
 installed app picks the new version up from
-`updates.dangkhoabach.vn/dkb-source-control/appcast.xml` (since
+`updates.dangkhoabach.vn/sourcedeck/appcast.xml` (since
 2026-10-09: 1.0.0 was installed on this Mac only and has no updater, so
 1.0.1 is installed by hand once; Sparkle takes it from there).
 
@@ -47,7 +47,7 @@ Security › **Open Anyway** on first launch.
 3. **`create-dmg`** — `brew install create-dmg` (styles the installer's Finder
    window with an Applications drop link).
 4. **First upload** — admin.dangkhoabach.vn → Apps → "Publish new app" with
-   the slug `dkb-source-control`; until then the feed answers 404 and a
+   the slug `sourcedeck`; until then the feed answers 404 and a
    manual check reports an error.
 
 `Info.plist` deliberately does not set `SUEnableAutomaticChecks` (same as
@@ -105,7 +105,7 @@ decided to keep it (git-rule: commits and tags are made on request).
 ## Uploading a release
 
 admin.dangkhoabach.vn → Apps → "Publish new app" for the first release
-(slug `dkb-source-control`) or "Republish" afterwards, tick macOS (Apple Silicon) and macOS (Intel), then
+(slug `sourcedeck`) or "Republish" afterwards, tick macOS (Apple Silicon) and macOS (Intel), then
 upload:
 
 | Platform | Installer file | Sparkle signature (.sig) |
