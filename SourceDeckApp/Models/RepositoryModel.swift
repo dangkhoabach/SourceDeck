@@ -58,6 +58,9 @@ final class RepositoryModel: Identifiable {
     private(set) var lastFetch: Date?
     /// The last failed write or remote operation, until the next one succeeds.
     private(set) var operationError: Error?
+    /// The languages of the files at HEAD, as GitHub counts them; nil until
+    /// first read. Read again only when HEAD moves.
+    private(set) var languages: [LanguageShare]?
     /// Counts finished refreshes, so a diff on screen reloads even when the
     /// status reads the same (a file edited again stays "M").
     private(set) var refreshCount = 0
@@ -74,6 +77,9 @@ final class RepositoryModel: Identifiable {
     /// offline doesn't run again on every return to the app.
     @ObservationIgnored private var lastFetchAttempt: Date?
     @ObservationIgnored private var refreshAgain = false
+    /// The HEAD `languages` was read at ("" before the first commit).
+    @ObservationIgnored private var languagesHead: String?
+    @ObservationIgnored private var languagesTask: Task<Void, Never>?
     @ObservationIgnored private var writesInFlight = 0
     @ObservationIgnored private var watchFilter: WatchFilter?
     @ObservationIgnored private var watchRefresh: Task<Void, Never>?
@@ -135,6 +141,21 @@ final class RepositoryModel: Identifiable {
         } while refreshAgain
         isRefreshing = false
         refreshCount += 1
+        updateLanguages()
+    }
+
+    /// In the background, at most one at a time (0.1 to 0.6 s on the
+    /// author's repositories). A failed read keeps the last languages until
+    /// HEAD moves again.
+    private func updateLanguages() {
+        guard let head = status?.head, languagesTask == nil, languagesHead != (head.oid ?? "") else { return }
+        languagesHead = head.oid ?? ""
+        languagesTask = Task {
+            if let shares = try? await repository.languageStats() { languages = shares }
+            languagesTask = nil
+            // HEAD may have moved while it was read.
+            updateLanguages()
+        }
     }
 
     private func load() async {

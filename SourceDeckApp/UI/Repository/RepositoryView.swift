@@ -10,6 +10,12 @@ struct RepositoryView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if model.folderExists, let languages = model.languages, !languages.isEmpty {
+                LanguagesHeader(shares: languages)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                Divider()
+            }
             if let error = model.operationError {
                 GitErrorBanner(error: error, signIn: { Task { await model.askToSignIn() } },
                                showLog: { showsLog = true }, dismiss: model.dismissOperationError)

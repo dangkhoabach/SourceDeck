@@ -33,6 +33,15 @@ Three things set it apart from a general-purpose client:
   changed and new files, the last commit; refresh all, fetch all, automatic
   fetch. Add a repository by cloning it from a URL, choosing a
   folder, dropping it on the sidebar or scanning a folder for repositories.
+- **Languages** of each repository as GitHub shows them: a coloured bar with
+  each language's share above the tabs, and a thin one on every Dashboard
+  card. Counted on the Mac from the files at HEAD of the branch checked out,
+  with GitHub Linguist's rules: vendored, documentation and generated files,
+  data (JSON, YAML) and prose (Markdown) don't count, `linguist-*` attributes
+  in `.gitattributes` apply, and languages under 1% go into Other. Read again
+  whenever HEAD moves; works offline and for any host. Linguist's Bayesian
+  classifier isn't included: a file its rules can't settle counts as the
+  language the repository has most of.
 - **Menu bar panel** with the same list in short: each repository's branch,
   ahead and behind and how many files changed, one click to open it.
 - **Working Copy** (⌘1): Staged and Changes lists with a checkbox per file,
@@ -214,3 +223,8 @@ merged.
 
 [MIT](LICENSE) for the source code. The SourceDeck name, app icon and logo are not covered by
 the license; use your own for a fork.
+
+The language names, colours and detection rules come from
+[GitHub Linguist](https://github.com/github-linguist/linguist) (MIT), copied by
+`scripts/update-linguist.rb`; its license is in
+`SourceDeckCore/Sources/SourceDeckCore/Resources/linguist-LICENSE.txt` and ships inside the app.

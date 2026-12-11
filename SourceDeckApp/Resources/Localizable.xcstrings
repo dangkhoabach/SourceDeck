@@ -1982,6 +1982,16 @@
         }
       }
     },
+    "Languages" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ngôn ngữ"
+          }
+        }
+      }
+    },
     "Layout" : {
       "localizations" : {
         "vi" : {
@@ -2708,6 +2718,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tối ưu hiệu năng hoặc logic của tính năng"
+          }
+        }
+      }
+    },
+    "Other" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khác"
           }
         }
       }

@@ -14,7 +14,9 @@ let package = Package(
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.0.0")
     ],
     targets: [
-        .target(name: "SourceDeckCore", dependencies: [.product(name: "GRDB", package: "GRDB.swift")]),
+        .target(name: "SourceDeckCore", dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
+                // GitHub Linguist's language data (MIT), from scripts/update-linguist.rb.
+                resources: [.copy("Resources/linguist.json"), .copy("Resources/linguist-LICENSE.txt")]),
         .testTarget(name: "SourceDeckCoreTests", dependencies: ["SourceDeckCore"]),
     ]
 )

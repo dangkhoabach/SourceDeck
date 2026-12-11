@@ -121,6 +121,10 @@ private struct RepositoryCard: View {
                     .font(.caption).foregroundStyle(.red)
                     .lineLimit(2)
             }
+            if let languages = model.languages, !languages.isEmpty {
+                LanguageBar(slices: LanguageSlice.slices(of: languages), height: 4)
+                    .padding(.top, 2)
+            }
         }
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 124, alignment: .topLeading)
