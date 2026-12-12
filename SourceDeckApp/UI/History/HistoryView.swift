@@ -142,7 +142,7 @@ struct HistoryView: View {
 
     private var list: some View {
         List(selection: $history.selection) {
-            ForEach(history.commits) { commit in
+            ForEach(history.commits, id: \.listKey) { commit in
                 CommitRow(commit: commit, graph: history.graph[commit.oid], graphWidth: history.graphWidth,
                           isIncoming: history.incoming.contains(commit.oid))
                     .tag(commit.oid)
@@ -172,6 +172,13 @@ struct HistoryView: View {
             }
         }
     }
+}
+
+private extension Commit {
+    /// The row's identity in the list: the commit and whether it shows refs.
+    /// In a split view the list measures a row it adds once and keeps that
+    /// height, so a commit that gains or loses its refs line is a new row there.
+    var listKey: String { "\(oid)-\(decorations.isEmpty ? "plain" : "refs")" }
 }
 
 /// SHA, title, refs, author and when; a merge is marked, and so is a
