@@ -193,21 +193,28 @@ final class RepositoryModel: Identifiable {
     ///   - setUpstream: for a push, the branch to publish when it has no
     ///     upstream yet.
     ///   - interactive: the user asked for it, so a missing account opens
-    ///     the Sign In sheet. Fetch All and the automatic fetch only leave
-    ///     the banner, with its "Sign In…".
-    func run(_ operation: RemoteOperation, setUpstream: String? = nil, interactive: Bool = true) async {
-        guard runningOperation == nil else { return }
+    ///     the Sign In sheet. Fetch All, Pull All and the automatic fetch
+    ///     only leave the banner, with its "Sign In…".
+    ///   - pullMode: for a pull, the one chosen in Settings unless Pull All
+    ///     asks for fast-forward only.
+    /// - Returns: whether it ran and succeeded, before any sign-in; false
+    ///   too when another remote operation was running.
+    @discardableResult
+    func run(_ operation: RemoteOperation, setUpstream: String? = nil, interactive: Bool = true,
+             pullMode: PullMode = AppSettings.pullMode) async -> Bool {
+        guard runningOperation == nil else { return false }
         runningOperation = operation
-        await write(operation.command, logsSuccess: true) { [repository] in
+        let succeeded = await write(operation.command, logsSuccess: true) { [repository] in
             switch operation {
             case .fetch: try await repository.fetch()
-            case .pull: try await repository.pull(mode: AppSettings.pullMode)
+            case .pull: try await repository.pull(mode: pullMode)
             case .push: try await repository.push(setUpstream: setUpstream)
             }
         }
         runningOperation = nil
         failedForAccount = (operationError as? GitCommandError)?.needsSignIn == true ? (operation, setUpstream) : nil
         if interactive { await askToSignIn() }
+        return succeeded
     }
 
     /// Opens the Sign In sheet for the operation that failed for want of an
@@ -219,6 +226,14 @@ final class RepositoryModel: Identifiable {
             await run(failed.operation, setUpstream: failed.setUpstream, interactive: false)
             return operationError
         }
+    }
+
+    /// What Pull All takes: a branch that only has to catch up with its
+    /// upstream, with nothing half done and no remote operation running.
+    var canFastForward: Bool {
+        guard let status, runningOperation == nil else { return false }
+        return status.head.upstream != nil && status.head.behind > 0 && status.head.ahead == 0
+            && status.state == .normal && !status.hasConflicts
     }
 
     /// How old a fetch can be before the repository on screen fetches again.

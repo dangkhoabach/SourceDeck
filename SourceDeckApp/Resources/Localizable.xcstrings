@@ -200,6 +200,16 @@
         }
       }
     },
+    "A skipped repository has commits of its own or something half done. A failed one says why on its card." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository bị bỏ qua là do có commit riêng hoặc có việc đang dở. Repository lỗi có ghi lý do trên thẻ của nó."
+          }
+        }
+      }
+    },
     "Abort" : {
       "localizations" : {
         "vi" : {
@@ -1519,6 +1529,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đang mở"
+          }
+        }
+      }
+    },
+    "Failed: %lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lỗi: %lld"
+          }
+        }
+      }
+    },
+    "Fast-forward every repository that is only behind its remote (⇧⌘L)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast-forward mọi repository chỉ đi sau remote của nó (⇧⌘L)"
           }
         }
       }
@@ -2892,12 +2922,32 @@
         }
       }
     },
+    "Pull All" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull tất cả"
+          }
+        }
+      }
+    },
     "Pull never creates a merge commit. With fast-forward only, a branch that has its own new commits is left for you to decide." : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pull không bao giờ tạo merge commit. Với chế độ chỉ fast-forward, nếu branch có commit riêng thì để bạn tự quyết."
+          }
+        }
+      }
+    },
+    "Pulled: %lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã pull: %lld"
           }
         }
       }
@@ -3658,6 +3708,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đang đăng nhập…"
+          }
+        }
+      }
+    },
+    "Skipped: %lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bỏ qua: %lld"
           }
         }
       }

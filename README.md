@@ -30,8 +30,8 @@ Three things set it apart from a general-purpose client:
   name on grey, or a picture or logo chosen from the repository's menu in the
   sidebar or on the Dashboard.
 - **Dashboard** of every added repository: branch, ahead and behind, staged,
-  changed and new files, the last commit; refresh all, fetch all, automatic
-  fetch. Add a repository by cloning it from a URL, choosing a
+  changed and new files, the last commit; refresh all, fetch all, pull all,
+  automatic fetch. Add a repository by cloning it from a URL, choosing a
   folder, dropping it on the sidebar or scanning a folder for repositories.
 - **Languages** of each repository as GitHub shows them: a coloured bar with
   each language's share above the tabs, and a thin one on every Dashboard
@@ -83,11 +83,17 @@ Three things set it apart from a general-purpose client:
   above the files and on the Dashboard. Behind
   its upstream, the branch's History lists the commits a pull would bring,
   marked ↓.
+- **Pull All** on the Dashboard fast-forwards every repository that is only
+  behind its remote, whatever pull mode Settings has, and shows how many it
+  would. A repository with commits of its own, or a merge or rebase half
+  done, is left alone; where a file being edited would be overwritten, git
+  refuses and nothing changes. A line above the cards then counts what was
+  pulled, skipped and failed, with the names in each count's tooltip.
 - **Sign In** when an HTTPS remote wants an account: push, pull, fetch or
   clone asks for a username and a password or access token, hands them to
   git's credential helper (the Keychain), and runs again. A wrong password is
-  asked for again; Fetch All and the automatic fetch never ask, and one
-  sign-in fetches the other repositories waiting on the same host.
+  asked for again; Fetch All, Pull All and the automatic fetch never ask, and
+  one sign-in fetches the other repositories waiting on the same host.
   **Settings › Accounts** lists the HTTPS hosts of your repositories, who is
   signed in to each, with Sign In and Sign Out.
 - English and Vietnamese, light and dark.
@@ -121,7 +127,7 @@ Terminal and the installed editors.
 |---|---|
 | ⌘0 · ⌘1 · ⌘2 · ⌘3 | Dashboard · Working Copy · History · Branches |
 | ⌘R | Refresh |
-| ⇧⌘F · ⇧⌘L · ⇧⌘P | Fetch · Pull · Push |
+| ⇧⌘F · ⇧⌘L · ⇧⌘P | Fetch · Pull · Push; on the Dashboard, ⇧⌘F and ⇧⌘L are Fetch All and Pull All |
 | ⌘⏎ · ⇧⌘⏎ | Commit · Commit and push |
 | Space | Stage or unstage the selected files |
 | ⌘⌫ | Discard the selected files (asks first) |

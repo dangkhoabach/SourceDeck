@@ -142,7 +142,7 @@ struct RepositoryView: View {
     private func operationButton(_ operation: RepositoryModel.RemoteOperation, title: LocalizedStringKey, icon: String,
                                  key: KeyEquivalent, count: Int = 0, help: LocalizedStringKey) -> some View {
         Button {
-            Task { operation == .push ? await model.push() : await model.run(operation) }
+            Task { if operation == .push { await model.push() } else { await model.run(operation) } }
         } label: {
             if model.runningOperation == operation {
                 ProgressView().controlSize(.small)

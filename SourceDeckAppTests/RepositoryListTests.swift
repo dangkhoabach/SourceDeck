@@ -172,6 +172,65 @@ import Testing
         #expect(model.lastFetch == fetched && model.status?.head.behind == 1)
     }
 
+    /// Five clones of one remote: four behind it by a commit that changes
+    /// a.txt, one up to date.
+    @Test func pullAllFastForwardsOnlyWhatIsJustBehindWhateverThePullMode() async throws {
+        let parent = try await makeFolder(repository: false)
+        // The pull mode is the app's real setting: put it back.
+        let pullMode = UserDefaults.standard.string(forKey: AppSettings.pullModeKey)
+        defer {
+            try? FileManager.default.removeItem(at: parent)
+            UserDefaults.standard.set(pullMode, forKey: AppSettings.pullModeKey)
+        }
+        let identity = "-c user.name=Test -c user.email=test@example.com -c commit.gpgsign=false"
+        let names = ["ff", "apart", "same", "diverged", "current"]
+        sh("""
+            cd '\(parent.path)' && git init -q --bare -b main remote.git && git clone -q remote.git seed 2>/dev/null && cd seed \
+            && echo one > a.txt && echo one > b.txt && git add . && git \(identity) commit -q -m one && git push -q -u origin main && cd .. \
+            && for name in ff apart same diverged; do git clone -q remote.git $name || exit 1; done \
+            && cd seed && echo two > a.txt && git \(identity) commit -q -a -m theirs && git push -q && cd .. \
+            && git clone -q remote.git current && echo mine > apart/b.txt && echo mine > same/a.txt \
+            && cd diverged && git \(identity) commit -q --allow-empty -m mine
+            """)
+        let list = RepositoryList(database: try AppDatabase.inMemory(), git: git)
+        await list.add(names.map { parent.appendingPathComponent($0) }, select: false)
+        try await waitForModels(list, count: names.count)
+        for _ in 0..<100 where list.models.contains(where: { $0.status == nil || $0.isRefreshing }) {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        func model(_ name: String) throws -> RepositoryModel { try #require(list.models.first { $0.record.name == name }) }
+        func text(_ file: String) -> String? { try? String(contentsOf: parent.appendingPathComponent(file), encoding: .utf8) }
+
+        // Nothing is known to be behind before a fetch.
+        #expect(list.pullableCount == 0)
+        await list.fetchAll()
+        #expect(list.pullableCount == 3)
+        let sameHead = try model("same").status?.head.oid, divergedHead = try model("diverged").status?.head.oid
+
+        // With rebase, git would refuse "apart" for its edited file.
+        UserDefaults.standard.set(PullMode.rebase.rawValue, forKey: AppSettings.pullModeKey)
+        await list.pullAll()
+        UserDefaults.standard.set(pullMode, forKey: AppSettings.pullModeKey)
+
+        let summary = try #require(list.pullAllSummary)
+        #expect(summary.pulled.sorted() == ["apart", "ff"] && summary.skipped == ["diverged"] && summary.failed == ["same"])
+        #expect(!list.isPullingAll)
+        #expect(list.log.entries.filter { $0.command == "git pull" }.map(\.repository).sorted() == ["apart", "ff", "same"])
+
+        #expect(try model("ff").status?.head.behind == 0 && text("ff/a.txt") == "two\n")
+        // An edited file the pull doesn't touch stays as it was.
+        #expect(try model("apart").status?.head.behind == 0 && text("apart/a.txt") == "two\n" && text("apart/b.txt") == "mine\n")
+        // git refused: nothing moved.
+        let same = try model("same")
+        #expect(same.status?.head.oid == sameHead && same.status?.head.behind == 1 && text("same/a.txt") == "mine\n")
+        #expect((same.operationError as? GitCommandError)?.kind == .localChangesWouldBeOverwritten)
+        let diverged = try model("diverged")
+        #expect(diverged.status?.head.oid == divergedHead && diverged.status?.head.ahead == 1 && diverged.status?.head.behind == 1)
+        #expect(diverged.operationError == nil)
+        // "same" can still be tried once its file is committed or put back.
+        #expect(list.pullableCount == 1)
+    }
+
     @Test func aCommitMadeOutsideShowsInARepositoryNotOnScreen() async throws {
         let repo = try await makeFolder(repository: true)
         defer { try? FileManager.default.removeItem(at: repo) }

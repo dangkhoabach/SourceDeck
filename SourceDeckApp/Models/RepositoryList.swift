@@ -12,6 +12,17 @@ final class RepositoryList {
         case repository(String)
     }
 
+    /// The repositories that were behind their remote, by name. Each one's
+    /// card says why it was skipped or failed.
+    struct PullAllSummary: Equatable {
+        var pulled: [String] = []
+        /// Not only behind: commits of its own, something half done, or
+        /// another remote operation running.
+        var skipped: [String] = []
+        /// git refused, or the remote couldn't be reached.
+        var failed: [String] = []
+    }
+
     private(set) var models: [RepositoryModel] = []
     var selection: Selection? = .dashboard {
         didSet {
@@ -21,6 +32,9 @@ final class RepositoryList {
         }
     }
     private(set) var isFetchingAll = false
+    private(set) var isPullingAll = false
+    /// What the last Pull All did, filled as each repository finishes.
+    private(set) var pullAllSummary: PullAllSummary?
     /// Folder names that were added but aren't git repositories.
     var rejectedFolders: [String] = []
     var isScanSheetPresented = false
@@ -201,6 +215,38 @@ final class RepositoryList {
         await forEachModel { await $0.run(.fetch, interactive: false) }
     }
 
+    /// The repositories Pull All would fast-forward now.
+    var pullableCount: Int { models.count { $0.canFastForward } }
+
+    /// Fast-forwards every repository that is only behind its remote,
+    /// whatever pull mode Settings has: a rebase is never started on many
+    /// repositories at once. A repository with commits of its own or
+    /// something half done is left alone, and git refuses by itself where
+    /// a file being edited would be overwritten. Never opens the Sign In
+    /// sheet, like Fetch All.
+    func pullAll() async {
+        guard !isPullingAll else { return }
+        isPullingAll = true
+        defer { isPullingAll = false }
+        let behind = models.filter { ($0.status?.head.behind ?? 0) > 0 }
+        pullAllSummary = behind.isEmpty ? nil : PullAllSummary()
+        await forEachModel(in: behind) { model in
+            let name = model.record.name
+            // Read at its turn: it may have changed while it waited.
+            if !model.canFastForward {
+                self.pullAllSummary?.skipped.append(name)
+            } else if await model.run(.pull, interactive: false, pullMode: .fastForwardOnly) {
+                self.pullAllSummary?.pulled.append(name)
+            } else {
+                self.pullAllSummary?.failed.append(name)
+            }
+        }
+    }
+
+    func dismissPullAllSummary() {
+        pullAllSummary = nil
+    }
+
     /// Once an account for `host` is saved, the other repositories that
     /// failed for want of it fetch again, so their banners go.
     func fetchWaiting(forAccountOn host: String) async {
@@ -246,9 +292,11 @@ final class RepositoryList {
         }
     }
 
-    private func forEachModel(_ body: @escaping @MainActor @Sendable (RepositoryModel) async -> Void) async {
+    /// - Parameter models: every repository unless given.
+    private func forEachModel(in models: [RepositoryModel]? = nil,
+                              _ body: @escaping @MainActor @Sendable (RepositoryModel) async -> Void) async {
         await withTaskGroup(of: Void.self) { group in
-            var pending = models.makeIterator()
+            var pending = (models ?? self.models).makeIterator()
             for _ in 0..<Self.concurrency {
                 guard let model = pending.next() else { break }
                 group.addTask { await body(model) }
