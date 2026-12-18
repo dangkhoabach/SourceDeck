@@ -12,7 +12,7 @@ struct DashboardView: View {
                 if let summary = list.pullAllSummary, !list.isPullingAll {
                     PullAllBanner(summary: summary) { list.dismissPullAllSummary() }
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 300, maximum: 520), spacing: 16)], spacing: 16) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 300, maximum: 520), spacing: 16, alignment: .top)], spacing: 16) {
                     ForEach(list.models) { model in
                         Button {
                             list.selection = .repository(model.id)
