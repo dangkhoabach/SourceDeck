@@ -29,10 +29,13 @@ Three things set it apart from a general-purpose client:
 - **Avatars** for repositories, round like a contact's: the initials of the
   name on grey, or a picture or logo chosen from the repository's menu in the
   sidebar or on the Dashboard.
-- **Dashboard** of every added repository: branch, ahead and behind, staged,
-  changed and new files, the last commit; refresh all, fetch all, pull all,
-  automatic fetch. Add a repository by cloning it from a URL, choosing a
-  folder, dropping it on the sidebar or scanning a folder for repositories.
+- **Dashboard** of every added repository, sorted by what is left to do: the
+  ones that need you, the ones a single step away, and the ones in sync. A
+  rail of dots shows where each stands (on the remote, on this Mac, not
+  committed), and its button does the next step: resolve, commit, pull, push
+  or publish. Refresh all, fetch all, pull all, automatic fetch. Add a
+  repository by cloning it from a URL, choosing a folder, dropping it on the
+  sidebar or scanning a folder for repositories.
 - **Languages** of each repository as GitHub shows them: a coloured bar with
   each language's share above the tabs, and a thin one on every Dashboard
   card. Counted on the Mac from the files at HEAD of the branch checked out,
@@ -42,11 +45,11 @@ Three things set it apart from a general-purpose client:
   whenever HEAD moves; works offline and for any host. Linguist's Bayesian
   classifier isn't included: a file its rules can't settle counts as the
   language the repository has most of.
-- **Menu bar panel** with the same list in short: each repository's branch,
-  ahead and behind and how many files changed, one click to open it.
+- **Menu bar panel** with the same list in short: each repository's rail and
+  its next step, one click to open it.
 - **Working Copy** (⌘1): Staged and Changes lists with a checkbox per file,
   rename and conflict markers, a filter, and files that look like secrets
-  tinted red. Shown as a flat list or as a tree of folders that open and
+  marked "secret". Shown as a flat list or as a tree of folders that open and
   close, with a checkbox per folder that stages everything under it. The diff
   stages, unstages or discards a whole hunk or only the lines picked in its
   gutter; changed words are marked inside a line; context and whitespace can
@@ -78,9 +81,9 @@ Three things set it apart from a general-purpose client:
   off, or 5 to 60 minutes), except offline or in Low Power Mode; the
   repository on screen after 5 minutes, when it is opened or the app or the
   menu bar panel comes to the front. A fetch, pull or commit made in
-  Terminal or an editor shows within a second, and the sidebar marks the
-  commits to pull with a blue ↓ badge. When the last fetch was is shown
-  above the files and on the Dashboard. Behind
+  Terminal or an editor shows within a second, and the sidebar shows
+  the commits to pull (↓) and to push (↑). When the last fetch was is shown
+  above the files and in the tooltip of the Dashboard's rail. Behind
   its upstream, the branch's History lists the commits a pull would bring,
   marked ↓.
 - **Pull All** on the Dashboard fast-forwards every repository that is only

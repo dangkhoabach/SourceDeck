@@ -31,6 +31,7 @@ struct SettingsView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .tint(Theme.segment)
                 Picker("Language", selection: Binding(
                     get: { AppLocale(rawValue: languageRaw) ?? .systemDefault },
                     set: { languageRaw = $0.rawValue }
@@ -39,6 +40,7 @@ struct SettingsView: View {
                     Text("EN").tag(AppLocale.en)
                 }
                 .pickerStyle(.segmented)
+                .tint(Theme.segment)
             }
 
             Section("Remote") {
@@ -79,10 +81,10 @@ struct SettingsView: View {
                     }
                 case .unsupported(let version):
                     LabeledContent("git", value: version.description)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Theme.red)
                 case .unavailable(let path):
                     LabeledContent("git", value: path)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Theme.red)
                 }
                 TextField("git to use", text: $gitPath, prompt: Text(verbatim: GitEnvironment.defaultGitPath))
                 HStack {
@@ -92,11 +94,11 @@ struct SettingsView: View {
                     case nil: EmptyView()
                     case .checking: ProgressView().controlSize(.small)
                     case .found(let version) where version.isSupported:
-                        Label("git \(version.description)", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                        Label("git \(version.description)", systemImage: "checkmark.circle.fill").foregroundStyle(Theme.green)
                     case .found(let version):
-                        Label("git \(version.description) is too old", systemImage: "xmark.octagon.fill").foregroundStyle(.red)
+                        Label("git \(version.description) is too old", systemImage: "xmark.octagon.fill").foregroundStyle(Theme.red)
                     case .notFound:
-                        Label("Nothing there answered `git --version`", systemImage: "xmark.octagon.fill").foregroundStyle(.red)
+                        Label("Nothing there answered `git --version`", systemImage: "xmark.octagon.fill").foregroundStyle(Theme.red)
                     }
                 }
                 Text("Takes effect the next time the app opens. Leave it empty for /usr/bin/git.")
@@ -135,6 +137,9 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .background(Theme.window)
+        .tint(Theme.accent)
         .frame(width: 480, height: 640)
         // Sparkle's own prompt can answer this after the view was built.
         .onAppear { automaticUpdateChecks = AppUpdater.automaticallyChecksForUpdates }

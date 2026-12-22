@@ -14,16 +14,14 @@ struct ChangeListView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            BranchLine(model: workingCopy.model)
-                .padding(.horizontal, 12)
-                .padding(.top, 10)
             HStack(spacing: 6) {
                 NativeSearchField(text: $workingCopy.search, placeholder: String(localized: "Filter files", bundle: AppLocale.bundle))
                     .focused($searchFocused)
                 FileListLayoutPicker()
             }
             .padding(.horizontal, 10)
-            .padding(.vertical, 8)
+            .padding(.top, 10)
+            .padding(.bottom, 2)
             list
         }
         .background {
@@ -61,6 +59,7 @@ struct ChangeListView: View {
                 } header: {
                     SectionTitle(title: "Conflicts", count: conflicted.count)
                 }
+                .listSectionSeparator(.hidden)
             }
             Section {
                 rows(staged, area: .staged)
@@ -70,6 +69,7 @@ struct ChangeListView: View {
                         .disabled(staged.isEmpty)
                 }
             }
+            .listSectionSeparator(.hidden)
             Section {
                 rows(unstaged, area: .unstaged)
             } header: {
@@ -78,7 +78,9 @@ struct ChangeListView: View {
                         .disabled(unstaged.isEmpty)
                 }
             }
+            .listSectionSeparator(.hidden)
         }
+        .cardList()
         .contextMenu(forSelectionType: WorkingCopyModel.Row.self) { rows in
             menu(for: rows)
         }
@@ -143,6 +145,7 @@ struct ChangeListView: View {
     private func changeRow(_ entry: StatusEntry, area: WorkingCopyModel.Area, showsFolder: Bool = true) -> some View {
         ChangeRow(entry: entry, area: area, showsFolder: showsFolder) { toggleStage([entry], area: area) }
             .tag(WorkingCopyModel.Row(area: area, path: entry.path))
+            .softSelection(workingCopy.selection.contains(.init(area: area, path: entry.path)))
     }
 
     private func toggleStage(_ entries: [StatusEntry], area: WorkingCopyModel.Area) {
@@ -199,30 +202,6 @@ struct ChangeListView: View {
     }
 }
 
-/// "main → origin/main ↑1 ↓2 · Fetched 5 minutes ago" above the lists.
-private struct BranchLine: View {
-    let model: RepositoryModel
-
-    var body: some View {
-        if let head = model.status?.head {
-            HStack(spacing: 6) {
-                Image(systemName: "arrow.triangle.branch").foregroundStyle(.secondary)
-                BranchLabel(head: head).fontWeight(.medium).lineLimit(1)
-                if let upstream = head.upstream {
-                    Text("→ \(upstream)").foregroundStyle(.secondary).lineLimit(1)
-                }
-                SyncCounts(head: head)
-                Spacer(minLength: 0)
-                FetchDate(head: head, date: model.lastFetch)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            .font(.callout)
-        }
-    }
-}
-
 private struct SectionTitle<Actions: View>: View {
     let title: LocalizedStringKey
     let count: Int
@@ -230,13 +209,12 @@ private struct SectionTitle<Actions: View>: View {
 
     var body: some View {
         HStack {
-            Text(title)
-            Text(count, format: .number).monospacedDigit().foregroundStyle(.secondary)
+            Text(title).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Theme.text)
+            Text(count, format: .number).monospacedDigit().foregroundStyle(Theme.mutedText)
             Spacer()
-            actions
-                .buttonStyle(.borderless)
-                .font(.caption)
+            TextButtons { actions }
         }
+        .font(.system(size: 12))
     }
 }
 
@@ -244,6 +222,25 @@ extension SectionTitle where Actions == EmptyView {
     init(title: LocalizedStringKey, count: Int) {
         self.init(title: title, count: count) { EmptyView() }
     }
+}
+
+/// Coral words in place of bordered buttons, grey while disabled.
+private struct TextButtons<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    private struct Style: ButtonStyle {
+        @Environment(\.isEnabled) private var isEnabled
+
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .fontWeight(.medium)
+                .foregroundStyle(isEnabled ? Theme.accent : Theme.mutedText)
+                .opacity(configuration.isPressed || !isEnabled ? 0.6 : 1)
+                .contentShape(Rectangle())
+        }
+    }
+
+    var body: some View { content.buttonStyle(Style()) }
 }
 
 /// Checked in Staged, unchecked in Changes: a click moves the row to the
@@ -255,15 +252,15 @@ private struct StageCheckbox: View {
     var body: some View {
         Toggle(isOn: Binding(get: { area == .staged }, set: { _ in toggle() })) { EmptyView() }
             .toggleStyle(.checkbox)
+            .tint(Theme.segment)
             .labelsHidden()
             .help(area == .staged ? "Unstage" : "Stage")
     }
 }
 
-/// Checkbox, status letter, then the folder dimmed and the name in bold
-/// (the name alone in the tree, under its folder); a rename shows where it
-/// came from. A file that looks like a secret is tinted before it is even
-/// staged.
+/// Checkbox, status letter, then the name and its folder dimmed (the name
+/// alone in the tree, under its folder); a rename shows where it came from.
+/// A file that looks like a secret is marked before it is even staged.
 private struct ChangeRow: View {
     let entry: StatusEntry
     let area: WorkingCopyModel.Area
@@ -277,17 +274,14 @@ private struct ChangeRow: View {
                 StageCheckbox(area: area, toggle: toggle)
             }
             StatusLetter(change: change)
-            pathText
-                .lineLimit(1)
-                .truncationMode(.head)
+            FilePath(path: entry.path, originalPath: area == .staged ? entry.originalPath : nil, showsFolder: showsFolder)
             Spacer(minLength: 0)
             if sensitive {
-                Image(systemName: "exclamationmark.shield.fill")
-                    .foregroundStyle(.red)
+                Chip(text: Text("secret"), systemImage: "lock", color: Theme.red)
                     .help("This file looks like a secret: git-rule says it must be ignored, never committed.")
             }
         }
-        .listRowBackground(sensitive ? Color.red.opacity(0.1) : nil)
+        .frame(height: 24)
         // VoiceOver reads one element per file: what changed, where, and
         // whether it is staged, with Stage or Unstage as its action.
         .accessibilityElement(children: .ignore)
@@ -310,16 +304,37 @@ private struct ChangeRow: View {
         case .unstaged: entry.isUntracked ? .untracked : entry.workTree
         }
     }
+}
 
-    private var pathText: Text {
-        let name = (entry.path as NSString).lastPathComponent
-        let folder = (entry.path as NSString).deletingLastPathComponent
-        var text = Text(verbatim: "")
-        if area == .staged, let original = entry.originalPath {
-            text = Text(verbatim: original + " → ").foregroundStyle(.secondary)
+/// "page.tsx src/app": the name first, so a narrow list cuts the folder.
+struct FilePath: View {
+    let path: String
+    /// Before a rename or copy.
+    var originalPath: String?
+    var showsFolder = true
+
+    var body: some View {
+        let folder = (path as NSString).deletingLastPathComponent
+        HStack(spacing: 6) {
+            Text(verbatim: (path as NSString).lastPathComponent)
+                .fontWeight(.medium)
+                .foregroundStyle(Theme.text)
+                .truncationMode(.middle)
+                .layoutPriority(1)
+            if let originalPath {
+                Text(verbatim: "← " + originalPath).modifier(Dimmed())
+            } else if showsFolder, !folder.isEmpty {
+                Text(verbatim: folder).modifier(Dimmed())
+            }
         }
-        if showsFolder, !folder.isEmpty { text = text + Text(verbatim: folder + "/").foregroundStyle(.secondary) }
-        return text + Text(verbatim: name).fontWeight(.medium)
+        .lineLimit(1)
+        .help(Text(verbatim: originalPath.map { "\($0) → \(path)" } ?? path))
+    }
+
+    private struct Dimmed: ViewModifier {
+        func body(content: Content) -> some View {
+            content.font(.system(size: 12)).foregroundStyle(Theme.mutedText).truncationMode(.head)
+        }
     }
 }
 
@@ -329,10 +344,9 @@ struct StatusLetter: View {
 
     var body: some View {
         Text(verbatim: letter)
-            .font(.system(.caption, design: .monospaced).weight(.bold))
+            .font(.system(size: 11.5, weight: .bold, design: .monospaced))
             .foregroundStyle(color)
-            .frame(width: 16, height: 16)
-            .background(color.opacity(0.15), in: RoundedRectangle(cornerRadius: 3))
+            .frame(width: 14)
             .help(description)
     }
 
@@ -352,11 +366,11 @@ struct StatusLetter: View {
 
     private var color: Color {
         switch change {
-        case .added, .untracked: .green
-        case .modified, .typeChanged: .orange
-        case .deleted, .unmerged: .red
-        case .renamed, .copied: .blue
-        case .unmodified: .secondary
+        case .added: Theme.green
+        case .modified, .typeChanged: Theme.amber
+        case .deleted, .unmerged: Theme.red
+        case .renamed, .copied: Theme.blue
+        case .untracked, .unmodified: Theme.mutedText
         }
     }
 

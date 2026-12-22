@@ -74,7 +74,7 @@ enum GitErrorText {
             case .indexLocked: "Another git process is using this repository. Wait for it to finish, then try again."
             case .nonFastForward: "The remote has commits you don't have yet. Pull first, then push."
             case .remoteRejected: "The server refused the push, for example a protected branch."
-            case .diverged: "Your branch and the remote both have new commits. Pull with rebase (Settings › Remote) or resolve it in Sourcetree."
+            case .diverged: "Your branch and the remote both have new commits. Pull with rebase (Settings › Remote) or merge the remote's branch in Branches."
             case .localChangesWouldBeOverwritten: "Your local changes would be overwritten. Commit or stash them first."
             case .conflict: "There are conflicts to resolve before you can continue."
             case .patchDoesNotApply: "The change no longer matches the file. Refresh and try again."

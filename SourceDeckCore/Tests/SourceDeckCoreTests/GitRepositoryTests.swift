@@ -281,6 +281,21 @@ import Testing
         #expect(merge.isMerge)
         #expect(try await repo.repository.commitFiles(merge.oid).map(\.path) == ["f.txt"])
         #expect(try await repo.repository.diff(path: "f.txt", area: .commit(merge.oid))?.change == .added)
+        #expect(try await repo.repository.commitLineCounts(merge.oid) == LineCounts(added: 1))
+    }
+
+    @Test func lineCountsAddUpEveryFileButBinaries() async throws {
+        let repo = try await TempRepository()
+        try repo.write("a.txt", "one\ntwo\nthree\n")
+        try repo.write("b.txt", "b\n")
+        try await repo.commitAll("first")
+        #expect(try await repo.repository.commitLineCounts("HEAD") == LineCounts(added: 4))
+        try repo.write("a.txt", "one\n2\n3\n4\n")
+        try repo.write("c.bin", "\0\u{1}\0")
+        try await repo.run("mv", "b.txt", "moved.txt")
+        try await repo.commitAll("second")
+        #expect(try await repo.repository.commitLineCounts("HEAD") == LineCounts(added: 3, removed: 2))
+        #expect(try await repo.repository.diff(path: "a.txt", area: .commit("HEAD"))?.lineCounts == LineCounts(added: 3, removed: 2))
     }
 
     /// Ten stage calls at once: without the write queue some would fail on

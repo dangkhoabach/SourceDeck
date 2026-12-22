@@ -12,11 +12,11 @@ struct InProgressBanner: View {
     var body: some View {
         let conflicts = status.entries.count(where: \.isConflict)
         HStack(spacing: 10) {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.amber)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).fontWeight(.medium)
                 if conflicts > 0 {
-                    Text("Conflicted files: \(conflicts). Resolve them in an editor or Sourcetree, then stage them.")
+                    Text("Conflicted files: \(conflicts). Resolve them in an editor, then stage them.")
                         .font(.callout).foregroundStyle(.secondary)
                 } else if [.merging, .cherryPicking, .reverting].contains(status.state) {
                     // A revert from History stops here on purpose.
@@ -33,19 +33,8 @@ struct InProgressBanner: View {
             }
         }
         .padding(10)
-        .background(.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
-        .confirmationDialog(abortTitle, isPresented: $confirmingAbort) {
-            Button("Abort", role: .destructive) {
-                let command = "git " + (status.state.abortArguments ?? []).joined(separator: " ")
-                Task {
-                    await model.write(command, logsSuccess: true) { [repository = model.repository] in
-                        try await repository.abortInProgress()
-                    }
-                }
-            }
-        } message: {
-            Text("The repository goes back to how it was before it started. Conflict resolutions made so far are lost.")
-        }
+        .background(Theme.amber.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+        .abortConfirmation(isPresented: $confirmingAbort, of: model)
     }
 
     private var title: LocalizedStringKey {
@@ -59,14 +48,23 @@ struct InProgressBanner: View {
         }
     }
 
-    private var abortTitle: LocalizedStringKey {
-        switch status.state {
-        case .normal: ""
+}
+
+extension View {
+    /// Asks before throwing away what is in progress in `model`.
+    func abortConfirmation(isPresented: Binding<Bool>, of model: RepositoryModel?) -> some View {
+        let title: LocalizedStringKey = switch model?.status?.state {
+        case .normal, nil: ""
         case .merging: "Abort the merge?"
         case .rebasing: "Abort the rebase?"
         case .cherryPicking: "Abort the cherry-pick?"
         case .reverting: "Abort the revert?"
         case .bisecting: "End the bisect?"
+        }
+        return confirmationDialog(title, isPresented: isPresented) {
+            Button("Abort", role: .destructive) { Task { await model?.abortInProgress() } }
+        } message: {
+            Text("The repository goes back to how it was before it started. Conflict resolutions made so far are lost.")
         }
     }
 }

@@ -17,8 +17,41 @@
         }
       }
     },
+    "%@ and %@ have nothing to do." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ và %@ không còn việc gì."
+          }
+        }
+      }
+    },
+    "%@ has nothing to do." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ không còn việc gì."
+          }
+        }
+      }
+    },
     "%@ s" : {
       "shouldTranslate" : false
+    },
+    "%@ · %@" : {
+      "shouldTranslate" : false
+    },
+    "%@, %@ and %lld more have nothing to do." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ và %3$lld repo khác không còn việc gì."
+          }
+        }
+      }
     },
     "%@: %@ → Working Copy" : {
       "localizations" : {
@@ -40,12 +73,32 @@
         }
       }
     },
+    "%lld changes" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld thay đổi"
+          }
+        }
+      }
+    },
     "%lld commits to pull" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld commit cần pull"
+          }
+        }
+      }
+    },
+    "%lld commits to push" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld commit cần push"
           }
         }
       }
@@ -60,12 +113,42 @@
         }
       }
     },
+    "%lld files" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld file"
+          }
+        }
+      }
+    },
     "%lld files selected" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đã chọn %lld file"
+          }
+        }
+      }
+    },
+    "%lld lines added, %lld removed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm %1$lld dòng, xoá %2$lld dòng"
+          }
+        }
+      }
+    },
+    "%lld need you" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld repo cần bạn"
           }
         }
       }
@@ -80,12 +163,82 @@
         }
       }
     },
+    "%lld repositories need you" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld repository cần bạn"
+          }
+        }
+      }
+    },
     "%lld staged" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld đã stage"
+          }
+        }
+      }
+    },
+    "%lld to pull" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld cần pull"
+          }
+        }
+      }
+    },
+    "%lld to push" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld cần push"
+          }
+        }
+      }
+    },
+    "1 change" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 thay đổi"
+          }
+        }
+      }
+    },
+    "1 file" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 file"
+          }
+        }
+      }
+    },
+    "1 needs you" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 repo cần bạn"
+          }
+        }
+      }
+    },
+    "1 repository needs you" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 repository cần bạn"
           }
         }
       }
@@ -410,16 +563,6 @@
         }
       }
     },
-    "Amend & Push" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amend & Push"
-          }
-        }
-      }
-    },
     "Another git process is using this repository. Wait for it to finish, then try again." : {
       "localizations" : {
         "vi" : {
@@ -720,16 +863,6 @@
         }
       }
     },
-    "Clean" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sạch"
-          }
-        }
-      }
-    },
     "Clean up unused code or refactor" : {
       "localizations" : {
         "vi" : {
@@ -850,12 +983,52 @@
         }
       }
     },
+    "Commit %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit %@"
+          }
+        }
+      }
+    },
+    "Commit %lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit %lld"
+          }
+        }
+      }
+    },
+    "Commit %lld files" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit %lld file"
+          }
+        }
+      }
+    },
     "Commit & Push" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commit & Push"
+          }
+        }
+      }
+    },
+    "Commit 1 file" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit 1 file"
           }
         }
       }
@@ -930,32 +1103,22 @@
         }
       }
     },
-    "Commits to pull" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commit cần pull"
-          }
-        }
-      }
-    },
-    "Commits to push" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commit cần push"
-          }
-        }
-      }
-    },
     "Compare with Working Copy" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "So sánh với Working Copy"
+          }
+        }
+      }
+    },
+    "conflict" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "xung đột"
           }
         }
       }
@@ -980,12 +1143,12 @@
         }
       }
     },
-    "Conflicted files: %lld. Resolve them in an editor or Sourcetree, then stage them." : {
+    "Conflicted files: %lld. Resolve them in an editor, then stage them." : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "File xung đột: %lld. Hãy giải quyết trong editor hoặc Sourcetree rồi stage lại."
+            "value" : "File xung đột: %lld. Hãy giải quyết trong editor rồi stage lại."
           }
         }
       }
@@ -1200,16 +1363,6 @@
         }
       }
     },
-    "Date" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ngày"
-          }
-        }
-      }
-    },
     "Default (login shell unavailable)" : {
       "localizations" : {
         "vi" : {
@@ -1300,6 +1453,26 @@
         }
       }
     },
+    "Discard %lld lines…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Huỷ %lld dòng…"
+          }
+        }
+      }
+    },
+    "Discard 1 line…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Huỷ 1 dòng…"
+          }
+        }
+      }
+    },
     "Discard changes to %lld files, starting with “%@”?" : {
       "localizations" : {
         "vi" : {
@@ -1326,26 +1499,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Huỷ thay đổi…"
-          }
-        }
-      }
-    },
-    "Discard Hunk…" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Huỷ hunk…"
-          }
-        }
-      }
-    },
-    "Discard Lines (%lld)…" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Huỷ %lld dòng…"
           }
         }
       }
@@ -1386,6 +1539,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Huỷ hunk này?"
+          }
+        }
+      }
+    },
+    "Discard…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Huỷ…"
           }
         }
       }
@@ -1513,6 +1676,16 @@
         }
       }
     },
+    "Everything is in sync" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tất cả đã đồng bộ"
+          }
+        }
+      }
+    },
     "Expand" : {
       "localizations" : {
         "vi" : {
@@ -1529,6 +1702,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đang mở"
+          }
+        }
+      }
+    },
+    "failed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lỗi"
           }
         }
       }
@@ -1643,16 +1826,6 @@
         }
       }
     },
-    "Files %lld" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "File %lld"
-          }
-        }
-      }
-    },
     "Filter files" : {
       "localizations" : {
         "vi" : {
@@ -1673,12 +1846,32 @@
         }
       }
     },
+    "Find a repository" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tìm repository"
+          }
+        }
+      }
+    },
     "Finish or abort what is in progress first." : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hãy hoàn tất hoặc huỷ bỏ thao tác đang dở trước."
+          }
+        }
+      }
+    },
+    "Finish…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Làm nốt…"
           }
         }
       }
@@ -1709,6 +1902,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tên thư mục"
+          }
+        }
+      }
+    },
+    "Follows the message rules" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đúng quy tắc viết message"
           }
         }
       }
@@ -1872,6 +2075,16 @@
         }
       }
     },
+    "half done" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dở dang"
+          }
+        }
+      }
+    },
     "Hard" : {
       "localizations" : {
         "vi" : {
@@ -1928,6 +2141,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bỏ qua khoảng trắng"
+          }
+        }
+      }
+    },
+    "In sync" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã đồng bộ"
           }
         }
       }
@@ -2142,6 +2365,16 @@
         }
       }
     },
+    "Lines %lld–%lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dòng %1$lld–%2$lld"
+          }
+        }
+      }
+    },
     "Loading" : {
       "localizations" : {
         "vi" : {
@@ -2218,6 +2451,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chuyển sub-detail thành detail (⇧⇥ hoặc ⌘[)"
+          }
+        }
+      }
+    },
+    "Merge" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge"
           }
         }
       }
@@ -2302,6 +2545,16 @@
         }
       }
     },
+    "More actions" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thao tác khác"
+          }
+        }
+      }
+    },
     "Move HEAD to this commit, on no branch" : {
       "localizations" : {
         "vi" : {
@@ -2328,6 +2581,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tên"
+          }
+        }
+      }
+    },
+    "Needs you" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cần bạn"
           }
         }
       }
@@ -2532,6 +2795,16 @@
         }
       }
     },
+    "not committed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chưa commit"
+          }
+        }
+      }
+    },
     "Not committed yet" : {
       "localizations" : {
         "vi" : {
@@ -2612,6 +2885,16 @@
         }
       }
     },
+    "Nothing urgent" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có việc gấp"
+          }
+        }
+      }
+    },
     "Off" : {
       "localizations" : {
         "vi" : {
@@ -2632,12 +2915,42 @@
         }
       }
     },
+    "on the remote" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "trên remote"
+          }
+        }
+      }
+    },
     "On the remote, not in this branch yet: Pull brings it" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Có trên remote, chưa có trong branch này: Pull sẽ mang về"
+          }
+        }
+      }
+    },
+    "on this Mac" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "trên máy này"
+          }
+        }
+      }
+    },
+    "one step each" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mỗi repo một bước"
           }
         }
       }
@@ -2722,12 +3035,32 @@
         }
       }
     },
+    "Open one of them" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở một repository trong số này"
+          }
+        }
+      }
+    },
     "Open the repository in Finder, a terminal, an editor or on GitHub" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mở repository trong Finder, terminal, trình soạn thảo hoặc trên GitHub"
+          }
+        }
+      }
+    },
+    "Open the working copy of %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở Working Copy của %@"
           }
         }
       }
@@ -2902,6 +3235,16 @@
         }
       }
     },
+    "Publish branch" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publish nhánh"
+          }
+        }
+      }
+    },
     "Publish “%@” to origin?" : {
       "localizations" : {
         "vi" : {
@@ -2918,6 +3261,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pull"
+          }
+        }
+      }
+    },
+    "Pull %lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull %lld"
+          }
+        }
+      }
+    },
+    "Pull %lld repos" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull %lld repo"
+          }
+        }
+      }
+    },
+    "Pull 1 repo" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull 1 repo"
           }
         }
       }
@@ -2958,6 +3331,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Push"
+          }
+        }
+      }
+    },
+    "Push %lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push %lld"
           }
         }
       }
@@ -3052,6 +3435,26 @@
         }
       }
     },
+    "Reading the repositories…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang đọc các repository…"
+          }
+        }
+      }
+    },
+    "Ready to sync" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sẵn sàng đồng bộ"
+          }
+        }
+      }
+    },
     "Rebase my commits" : {
       "localizations" : {
         "vi" : {
@@ -3088,16 +3491,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Làm mới tất cả"
-          }
-        }
-      }
-    },
-    "Refs" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ref"
           }
         }
       }
@@ -3242,16 +3635,6 @@
         }
       }
     },
-    "Repositories" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repository"
-          }
-        }
-      }
-    },
     "Resend API key" : {
       "localizations" : {
         "vi" : {
@@ -3322,12 +3705,32 @@
         }
       }
     },
-    "Resolve it in an editor or Sourcetree, then stage it." : {
+    "Resolve %lld conflicts" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hãy giải quyết trong editor hoặc Sourcetree rồi stage lại."
+            "value" : "Xử lý %lld xung đột"
+          }
+        }
+      }
+    },
+    "Resolve 1 conflict" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xử lý 1 xung đột"
+          }
+        }
+      }
+    },
+    "Resolve it in an editor, then stage it." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hãy giải quyết trong editor rồi stage lại."
           }
         }
       }
@@ -3458,6 +3861,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tìm trong"
+          }
+        }
+      }
+    },
+    "secret" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bí mật"
           }
         }
       }
@@ -3772,32 +4185,32 @@
         }
       }
     },
+    "Stage %lld lines" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage %lld dòng"
+          }
+        }
+      }
+    },
+    "Stage 1 line" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stage 1 dòng"
+          }
+        }
+      }
+    },
     "Stage All" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stage tất cả"
-          }
-        }
-      }
-    },
-    "Stage Hunk" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stage hunk"
-          }
-        }
-      }
-    },
-    "Stage Lines (%lld)" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stage %lld dòng"
           }
         }
       }
@@ -4132,6 +4545,16 @@
         }
       }
     },
+    "The last operation failed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thao tác gần nhất bị lỗi"
+          }
+        }
+      }
+    },
     "The message doesn't follow the format yet" : {
       "localizations" : {
         "vi" : {
@@ -4432,32 +4855,32 @@
         }
       }
     },
+    "Unstage %lld lines" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unstage %lld dòng"
+          }
+        }
+      }
+    },
+    "Unstage 1 line" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unstage 1 dòng"
+          }
+        }
+      }
+    },
     "Unstage All" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unstage tất cả"
-          }
-        }
-      }
-    },
-    "Unstage Hunk" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unstage hunk"
-          }
-        }
-      }
-    },
-    "Unstage Lines (%lld)" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unstage %lld dòng"
           }
         }
       }
@@ -4645,12 +5068,12 @@
         }
       }
     },
-    "Your branch and the remote both have new commits. Pull with rebase (Settings › Remote) or resolve it in Sourcetree." : {
+    "Your branch and the remote both have new commits. Pull with rebase (Settings › Remote) or merge the remote's branch in Branches." : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Branch của bạn và remote đều có commit mới. Hãy pull bằng rebase (Settings › Remote) hoặc xử lý trong Sourcetree."
+            "value" : "Branch của bạn và remote đều có commit mới. Hãy pull bằng rebase (Cài đặt › Remote) hoặc merge branch của remote trong Branch."
           }
         }
       }
@@ -4666,9 +5089,6 @@
       }
     },
     "↑%lld" : {
-      "shouldTranslate" : false
-    },
-    "→ %@" : {
       "shouldTranslate" : false
     },
     "↓%lld" : {
@@ -4744,16 +5164,6 @@
         }
       }
     },
-    "%lld with changes" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld repo có thay đổi"
-          }
-        }
-      }
-    },
     "And %lld more" : {
       "localizations" : {
         "vi" : {
@@ -4770,16 +5180,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cài đặt…"
-          }
-        }
-      }
-    },
-    "Overview" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chung"
           }
         }
       }

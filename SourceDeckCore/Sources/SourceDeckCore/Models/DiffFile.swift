@@ -20,6 +20,23 @@ public struct DiffFile: Sendable, Equatable {
     public let hunks: [DiffHunk]
 
     public var path: String { newPath ?? oldPath ?? "" }
+
+    public var lineCounts: LineCounts {
+        hunks.reduce(into: LineCounts()) { counts, hunk in
+            counts.added += hunk.lines.count { $0.kind == .added }
+            counts.removed += hunk.lines.count { $0.kind == .removed }
+        }
+    }
+}
+
+public struct LineCounts: Sendable, Equatable {
+    public var added = 0
+    public var removed = 0
+
+    public init(added: Int = 0, removed: Int = 0) {
+        self.added = added
+        self.removed = removed
+    }
 }
 
 public struct DiffHunk: Sendable, Equatable {

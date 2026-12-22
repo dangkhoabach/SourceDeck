@@ -56,18 +56,33 @@ struct LanguageLegend: View {
     }
 }
 
-/// The bar and its legend on one line, above a repository's tabs.
-struct LanguagesHeader: View {
-    let shares: [LanguageShare]
+/// The bar and its legend on one line, above a repository's tabs, with the
+/// upstream and how fresh what is known of it is.
+struct RepositoryInfoLine: View {
+    let model: RepositoryModel
 
     var body: some View {
-        let slices = LanguageSlice.slices(of: shares)
         HStack(spacing: 12) {
-            LanguageBar(slices: slices).frame(width: 180)
-            LanguageLegend(slices: slices)
+            if let languages = model.languages, !languages.isEmpty {
+                let slices = LanguageSlice.slices(of: languages)
+                LanguageBar(slices: slices, height: 6).frame(width: 140)
+                LanguageLegend(slices: slices)
+            }
             Spacer(minLength: 0)
+            if let head = model.status?.head, let upstream = head.upstream {
+                HStack(spacing: 5) {
+                    Image(systemName: "cloud")
+                    Text(verbatim: upstream)
+                    Text(verbatim: "·")
+                    FetchDate(head: head, date: model.lastFetch)
+                }
+                .foregroundStyle(Theme.mutedText)
+                .lineLimit(1)
+                .layoutPriority(1)
+            }
         }
-        .font(.caption)
+        .font(.system(size: 11.5))
+        .frame(height: 16)
     }
 }
 

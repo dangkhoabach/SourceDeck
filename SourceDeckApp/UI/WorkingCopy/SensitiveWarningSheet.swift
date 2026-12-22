@@ -11,7 +11,7 @@ struct SensitiveWarningSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             Label("This commit may contain secrets", systemImage: "exclamationmark.shield.fill")
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(.red)
+                .foregroundStyle(Theme.red)
             Text("Secrets, keys and .env files must be ignored, never committed. These staged changes look like one:")
                 .fixedSize(horizontal: false, vertical: true)
             List(composer.findings.indices, id: \.self) { index in
@@ -37,7 +37,7 @@ struct SensitiveWarningSheet: View {
                     .keyboardShortcut(.cancelAction)
                 Spacer()
                 Button("Commit Anyway", role: .destructive) { Task { await composer.commitDespiteFindings() } }
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Theme.red)
                 Button("Unstage These Files") { Task { await composer.unstageFindings() } }
                     .keyboardShortcut(.defaultAction)
             }

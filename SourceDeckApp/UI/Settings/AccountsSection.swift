@@ -59,7 +59,7 @@ struct AccountsSection: View {
         }
         .task { await load() }
         .sheet(item: $request, onDismiss: { Task { await load() } }) { request in
-            SignInSheet(request: request, signIn: list.signIn).environment(\.locale, AppLocale.current.locale)
+            SignInSheet(request: request, signIn: list.signIn).sheetStyle()
         }
         .confirmationDialog("Remove the saved account for \(signingOut?.host ?? "")?",
                             isPresented: Binding(get: { signingOut != nil }, set: { if !$0 { signingOut = nil } })) {

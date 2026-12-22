@@ -16,11 +16,12 @@ struct CommitDetailView: View {
 
     var body: some View {
         if let commit = history.selectedCommit {
-            PaneSplit(.vertical, size: 260...760, idealSize: 400, otherMinSize: 200) {
+            PaneSplit(.vertical, size: 240...760, idealSize: 360, otherMinSize: 200, gap: nil) {
                 VStack(alignment: .leading, spacing: 0) {
                     CommitMeta(history: history, commit: commit)
-                        .padding(12)
-                    Divider()
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 14)
+                    Rectangle().fill(Theme.line).frame(height: 1)
                     if history.isLoadingFiles {
                         SkeletonRows(count: 6)
                     } else {
@@ -29,18 +30,8 @@ struct CommitDetailView: View {
                 }
             } second: {
                 VStack(spacing: 0) {
-                    HStack(spacing: 12) {
-                        Text(verbatim: history.selectedFile ?? "")
-                            .fontWeight(.medium)
-                            .lineLimit(1)
-                            .truncationMode(.head)
-                        Spacer(minLength: 0)
-                        DiffOptionsControls(options: Bindable(history.model.workingCopy).diffOptions)
-                    }
-                    .controlSize(.small)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    Divider()
+                    DiffHeader(path: history.selectedFile, counts: history.isLoadingFileDiff ? nil : history.fileDiff?.lineCounts,
+                               options: Bindable(history.model.workingCopy).diffOptions)
                     if history.isLoadingFiles || history.isLoadingFileDiff {
                         SkeletonCode()
                     } else if let diff = history.fileDiff {
@@ -76,17 +67,21 @@ struct CommitDetailView: View {
                     fileTree
                 } else {
                     ForEach(history.files) { file in
-                        CommitFileRow(file: file, showsFolder: true)
+                        CommitFileRow(file: file, showsFolder: true, isSelected: history.selectedFile == file.path)
                     }
                 }
             } header: {
-                HStack {
-                    Text("Files \(history.files.count)")
+                HStack(spacing: 8) {
+                    (history.files.count == 1 ? Text("1 file") : Text("\(history.files.count) files"))
+                        .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Theme.text)
+                    if let counts = history.lineCounts { LineCountChips(counts: counts) }
                     Spacer()
                     FileListLayoutPicker().controlSize(.small)
                 }
             }
+            .listSectionSeparator(.hidden)
         }
+        .cardList()
         .contextMenu(forSelectionType: String.self) { paths in
             if paths.count == 1, let file = history.files.first(where: { $0.path == paths.first }) {
                 CommitFileMenuItems(history: history, commit: commit, file: file)
@@ -109,7 +104,7 @@ struct CommitDetailView: View {
                     history.collapsedFolders.formSymmetricDifference([folder.path])
                 }
             case .file(let file, let depth):
-                CommitFileRow(file: file, showsFolder: false)
+                CommitFileRow(file: file, showsFolder: false, isSelected: history.selectedFile == file.path)
                     .treeIndent(depth)
             }
         }
@@ -147,76 +142,119 @@ private struct CommitFileMenuItems: View {
 private struct CommitFileRow: View {
     let file: CommitFileChange
     let showsFolder: Bool
+    let isSelected: Bool
 
     var body: some View {
         HStack(spacing: 6) {
             StatusLetter(change: file.change)
-            if let original = file.originalPath {
-                Text(verbatim: original + " → ").foregroundStyle(.secondary)
-            }
-            Text(verbatim: showsFolder ? file.path : (file.path as NSString).lastPathComponent)
-                .lineLimit(1)
-                .truncationMode(.head)
+            FilePath(path: file.path, originalPath: file.originalPath, showsFolder: showsFolder)
+            Spacer(minLength: 0)
         }
+        .frame(height: 24)
         .tag(file.path)
+        .softSelection(isSelected)
     }
 }
 
+/// The keyword, the headline and who and when, then the rest of the
+/// message; the SHA, the parents of a merge and the refs under them.
 private struct CommitMeta: View {
     let history: HistoryModel
     let commit: Commit
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: commit.title).font(.headline).lineLimit(2).textSelection(.enabled)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                if let keyword = commit.keyword { Chip(text: Text(verbatim: keyword)) }
+                if commit.isMerge { Chip(text: Text("Merge"), systemImage: "arrow.triangle.merge", color: Theme.purple) }
                 Spacer(minLength: 0)
+                Button("Copy SHA", systemImage: "square.on.square") { CommitMenuItems.copy(commit.oid) }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .help("Copy SHA")
                 Menu {
                     CommitMenuItems(history: history, commit: commit)
                 } label: {
-                    Image(systemName: "ellipsis.circle")
+                    Image(systemName: "ellipsis")
                 }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
                 .fixedSize()
+                .accessibilityLabel(Text("More actions"))
             }
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 10, verticalSpacing: 4) {
-                GridRow {
-                    Text("Commit").foregroundStyle(.secondary)
-                    Text(verbatim: commit.oid).monospaced().textSelection(.enabled)
+            .foregroundStyle(Theme.mutedText)
+            .frame(height: 21)
+            Text(verbatim: commit.headline)
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(Theme.text)
+                .lineLimit(3)
+                .textSelection(.enabled)
+                .help(Text(verbatim: commit.headline))
+            Text("\(commit.authorName) · \(commit.authorDate, format: .dateTime.year().month().day().hour().minute())")
+                .foregroundStyle(Theme.mutedText)
+                .textSelection(.enabled)
+                .help(Text(verbatim: "\(commit.authorName) <\(commit.authorEmail)>"))
+            if !commit.details.isEmpty {
+                ScrollView {
+                    details.frame(maxWidth: .infinity, alignment: .leading)
                 }
-                GridRow {
-                    Text("Author").foregroundStyle(.secondary)
-                    Text(verbatim: "\(commit.authorName) <\(commit.authorEmail)>").textSelection(.enabled)
-                }
-                GridRow {
-                    Text("Date").foregroundStyle(.secondary)
-                    Text(commit.authorDate, format: .dateTime.year().month().day().hour().minute())
-                }
+                // Never squeezed by the file list below it to less than a few lines.
+                .frame(minHeight: 44, maxHeight: 150)
+                .fixedSize(horizontal: false, vertical: commit.details.count < 200)
+            }
+            HStack(spacing: 6) {
+                Text(verbatim: commit.shortOID).monospaced().textSelection(.enabled).help(Text(verbatim: commit.oid))
                 if commit.isMerge {
-                    GridRow {
-                        Text("Parents").foregroundStyle(.secondary)
-                        Text(verbatim: commit.parents.map { String($0.prefix(7)) }.joined(separator: " · ")).monospaced()
-                    }
+                    Text("Parents")
+                    Text(verbatim: commit.parents.map { String($0.prefix(7)) }.joined(separator: " · ")).monospaced().textSelection(.enabled)
                 }
-                if !commit.decorations.isEmpty {
-                    GridRow {
-                        Text("Refs").foregroundStyle(.secondary)
-                        HStack(spacing: 4) { ForEach(commit.decorations, id: \.self) { RefChip(ref: $0) } }
-                    }
+                Spacer(minLength: 0)
+                ViewThatFits(in: .horizontal) {
+                    refs(commit.decorations.count)
+                    refs(1)
                 }
             }
-            .font(.callout)
-            ScrollView {
-                Text(verbatim: commit.message)
-                    .font(.system(.callout, design: .monospaced))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(8)
+            .foregroundStyle(Theme.mutedText)
+            .lineLimit(1)
+        }
+        .font(.system(size: 12.5))
+    }
+
+    private func refs(_ count: Int) -> some View {
+        HStack(spacing: 5) {
+            ForEach(commit.decorations.prefix(count), id: \.self) { RefChip(ref: $0) }
+            if count < commit.decorations.count {
+                Chip(text: Text(verbatim: "+\(commit.decorations.count - count)"), color: Theme.mutedText)
             }
-            // Never squeezed by the file list below it to less than a few lines.
-            .frame(minHeight: 60, maxHeight: 140)
-            .background(.quinary, in: RoundedRectangle(cornerRadius: 6))
+        }
+        .help(Text(verbatim: commit.decorations.map(\.name).joined(separator: "\n")))
+    }
+
+    /// " - " and "  + " as coral marks with the text beside them; any other
+    /// message as it was written.
+    @ViewBuilder
+    private var details: some View {
+        if commit.keyword == nil {
+            Text(verbatim: commit.details)
+                .foregroundStyle(Theme.secondaryText)
+                .textSelection(.enabled)
+        } else {
+            let lines = commit.details.split(separator: "\n")
+            VStack(alignment: .leading, spacing: 5) {
+                ForEach(lines.indices, id: \.self) { index in
+                    let line = lines[index]
+                    let mark = line.hasPrefix("  + ") ? "+" : line.hasPrefix(" - ") ? "-" : ""
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        if !mark.isEmpty {
+                            Text(verbatim: mark).fontWeight(.bold).monospaced().foregroundStyle(Theme.accent)
+                        }
+                        Text(verbatim: String(mark.isEmpty ? line : line.dropFirst(mark == "+" ? 4 : 3)))
+                            .foregroundStyle(Theme.secondaryText)
+                            .textSelection(.enabled)
+                    }
+                    .padding(.leading, mark == "+" ? 14 : 0)
+                }
+            }
         }
     }
 }

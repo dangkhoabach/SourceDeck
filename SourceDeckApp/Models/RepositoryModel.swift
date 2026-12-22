@@ -49,6 +49,8 @@ final class RepositoryModel: Identifiable {
     private(set) var status: RepositoryStatus?
     private(set) var lastCommit: Commit?
     private(set) var gitHubURL: URL?
+    /// There is an `origin` to publish a branch to.
+    private(set) var hasRemote = false
     /// Why the last refresh failed: folder moved or deleted, not a repository.
     private(set) var refreshError: Error?
     private(set) var isRefreshing = false
@@ -172,8 +174,11 @@ final class RepositoryModel: Identifiable {
             lastFetch = await repository.lastFetchDate()
             refreshError = nil
             if !remoteLoaded {
-                gitHubURL = try? await repository.remoteURL()?.gitHubWebURL
-                remoteLoaded = true
+                let remote = try? await repository.remoteURL()
+                gitHubURL = remote?.gitHubWebURL
+                hasRemote = remote != nil
+                // Without one, asked again: it may be added any time.
+                remoteLoaded = hasRemote
             }
         } catch {
             refreshError = error
@@ -228,6 +233,16 @@ final class RepositoryModel: Identifiable {
         }
     }
 
+    var nextSteps: [NextStep] { status?.nextSteps(hasRemote: hasRemote) ?? [] }
+
+    /// The group it is listed in; nil until its status is first read. A
+    /// repository that can't be read, or whose last operation failed, needs
+    /// the user whatever its status says.
+    var attention: Attention? {
+        if refreshError != nil || operationError != nil { return .needsYou }
+        return status.map { Attention(status: $0, hasRemote: hasRemote) }
+    }
+
     /// What Pull All takes: a branch that only has to catch up with its
     /// upstream, with nothing half done and no remote operation running.
     var canFastForward: Bool {
@@ -259,6 +274,12 @@ final class RepositoryModel: Identifiable {
             return
         }
         await run(.push)
+    }
+
+    /// Throws the merge, rebase or other operation half done away.
+    func abortInProgress() async {
+        let command = "git " + (status?.state.abortArguments ?? []).joined(separator: " ")
+        await write(command, logsSuccess: true) { [repository] in try await repository.abortInProgress() }
     }
 
     /// Runs one write, then refreshes; the watcher stays quiet meanwhile,

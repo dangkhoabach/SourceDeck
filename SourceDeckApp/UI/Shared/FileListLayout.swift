@@ -28,6 +28,7 @@ struct FileListLayoutPicker: View {
                 .tag(FileListLayout.tree)
         }
         .pickerStyle(.segmented)
+        .tint(Theme.segment)
         .labelsHidden()
         .fixedSize()
     }
@@ -64,6 +65,7 @@ struct FolderRow<Item, Accessory: View>: View {
         .accessibilityLabel(Text(verbatim: folder.path))
         .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
         .accessibilityAction(named: isExpanded ? Text("Collapse") : Text("Expand"), toggle)
+        .softSelection(false)
     }
 }
 

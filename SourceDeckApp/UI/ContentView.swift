@@ -15,6 +15,8 @@ struct ContentView: View {
                 StartupStatusView(git: services.git, databaseError: services.database.failure)
             }
         }
+        .background(Theme.window)
+        .tint(Theme.accent)
         // No minimum width here: a fixed one, smaller than what the columns
         // need, let them run past the window's edges. The split view adds up
         // its columns' own.
@@ -37,34 +39,26 @@ private struct MainWindowView: View {
                 if let model = list.selectedModel {
                     RepositoryView(model: model, showsLog: $showsLog)
                 } else {
-                    DashboardView(list: list)
+                    DashboardView(list: list, showsLog: $showsLog)
                 }
             }
             // The widest tab's own minimum (History), so the window keeps its
             // size from tab to tab. With the sidebar and the git output at
             // their usual widths it all fits a 1280-point-wide screen.
             .frame(minWidth: 680)
+            // The cards sit on one background, up to the window's top.
+            .background(Theme.window)
+            .toolbarBackground(.hidden, for: .windowToolbar)
         }
         .inspector(isPresented: $showsLog) {
             OperationLogView(log: list.log)
                 .inspectorColumnWidth(min: 260, ideal: 340, max: 560)
         }
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    showsLog.toggle()
-                } label: {
-                    Label("Log", systemImage: "list.bullet.rectangle")
-                }
-                .keyboardShortcut("l", modifiers: [.command, .option])
-                .help("Show or hide the git output of fetch, pull, push and commit (⌥⌘L)")
-            }
-        }
         .sheet(isPresented: $list.isScanSheetPresented) {
-            ScanFolderSheet(list: list).environment(\.locale, AppLocale.current.locale)
+            ScanFolderSheet(list: list).sheetStyle()
         }
         .sheet(isPresented: $list.isCloneSheetPresented) {
-            CloneSheet(list: list).environment(\.locale, AppLocale.current.locale)
+            CloneSheet(list: list).sheetStyle()
         }
         .alert("Not a git repository", isPresented: Binding(get: { !list.rejectedFolders.isEmpty },
                                                             set: { if !$0 { list.rejectedFolders = [] } })) {
@@ -79,6 +73,21 @@ private struct MainWindowView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResizeNotification)) { notification in
             (notification.object as? NSWindow)?.moveBackOnScreen()
         }
+    }
+}
+
+/// The last of the icons on the Dashboard's and a repository's toolbar.
+struct LogButton: View {
+    @Binding var showsLog: Bool
+
+    var body: some View {
+        Button {
+            showsLog.toggle()
+        } label: {
+            Label("Log", systemImage: "list.bullet.rectangle")
+        }
+        .keyboardShortcut("l", modifiers: [.command, .option])
+        .help("Show or hide the git output of fetch, pull, push and commit (⌥⌘L)")
     }
 }
 

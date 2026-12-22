@@ -70,7 +70,7 @@ struct BlameSheet: View {
                         dismiss()
                     } label: {
                         HStack(spacing: 6) {
-                            Text(verbatim: line.shortOID).foregroundStyle(Color.accentColor)
+                            Text(verbatim: line.shortOID).foregroundStyle(Theme.accent)
                             Text(verbatim: line.author).lineLimit(1)
                             Spacer(minLength: 0)
                             Text(line.date, format: .dateTime.year().month().day()).foregroundStyle(.secondary)

@@ -78,6 +78,28 @@ final class RepositoryList {
         models.first { $0.id == id }
     }
 
+    /// The repositories of one group, in the user's order. One not read yet
+    /// waits in the last.
+    func models(_ attention: Attention) -> [RepositoryModel] {
+        models.filter { ($0.attention ?? .inSync) == attention }
+    }
+
+    /// Opens a repository on its Working Copy, to commit or resolve there.
+    func openWorkingCopy(_ model: RepositoryModel) {
+        model.tab = .workingCopy
+        selection = .repository(model.id)
+    }
+
+    /// A card's button: the page to commit or resolve on, or the same pull
+    /// and push as the repository's toolbar.
+    func perform(_ step: NextStep, on model: RepositoryModel) async {
+        switch step {
+        case .resolve, .finish, .commit: openWorkingCopy(model)
+        case .pull: await model.run(.pull)
+        case .push, .publish: await model.push()
+        }
+    }
+
     // MARK: - Keeping in step with the database
 
     private func observeRecords() async {
@@ -194,6 +216,14 @@ final class RepositoryList {
 
     func move(fromOffsets source: IndexSet, toOffset destination: Int) {
         try? store.move(fromOffsets: source, toOffset: destination)
+    }
+
+    /// A drag inside one group, as `onMove` gives it: moved among the
+    /// group's own, wherever the others are between them.
+    func move(_ group: [RepositoryModel], fromOffsets source: IndexSet, toOffset destination: Int) {
+        func index(_ model: RepositoryModel) -> Int { models.firstIndex { $0.id == model.id } ?? models.count }
+        let target = destination < group.count ? index(group[destination]) : (group.last.map(index) ?? 0) + 1
+        move(fromOffsets: IndexSet(source.map { index(group[$0]) }), toOffset: target)
     }
 
     // MARK: - Every repository at once

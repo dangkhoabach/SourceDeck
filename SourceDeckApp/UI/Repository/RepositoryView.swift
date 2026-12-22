@@ -10,16 +10,15 @@ struct RepositoryView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if model.folderExists, let languages = model.languages, !languages.isEmpty {
-                LanguagesHeader(shares: languages)
-                    .padding(.horizontal, 12)
+            if model.folderExists {
+                RepositoryInfoLine(model: model)
+                    .padding(.horizontal, 16)
                     .padding(.vertical, 6)
-                Divider()
             }
             if let error = model.operationError {
                 GitErrorBanner(error: error, signIn: { Task { await model.askToSignIn() } },
                                showLog: { showsLog = true }, dismiss: model.dismissOperationError)
-                    .padding([.horizontal, .top], 12)
+                    .padding([.horizontal, .bottom], 12)
             }
             if !model.folderExists {
                 ContentUnavailableView {
@@ -30,7 +29,7 @@ struct RepositoryView: View {
             } else if let status = model.status {
                 if status.state != .normal {
                     InProgressBanner(model: model, status: status)
-                        .padding([.horizontal, .top], 12)
+                        .padding([.horizontal, .bottom], 12)
                 }
                 switch model.tab {
                 case .workingCopy: WorkingCopyView(model: model)
@@ -46,16 +45,11 @@ struct RepositoryView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .navigationTitle(model.record.name)
-        .navigationSubtitle(model.record.path)
+        .navigationSubtitle(model.status?.head.summary ?? "")
+        // Command-click on the title shows where the folder is.
+        .navigationDocument(model.record.url)
         .toolbar { toolbar }
-        .confirmationDialog("Publish “\(model.pendingPublish ?? "")” to origin?",
-                            isPresented: Binding(get: { model.pendingPublish != nil }, set: { if !$0 { model.pendingPublish = nil } })) {
-            Button("Publish") {
-                if let branch = model.pendingPublish { Task { await model.run(.push, setUpstream: branch) } }
-            }
-        } message: {
-            Text("The branch has no upstream yet. It will be pushed to origin and tracked from now on.")
-        }
+        .remoteDialogs(for: model)
         .sheet(item: Bindable(model).inspection) { inspection in
             Group {
                 switch inspection {
@@ -74,12 +68,7 @@ struct RepositoryView: View {
                     }
                 }
             }
-            .environment(\.locale, AppLocale.current.locale)
-        }
-        .sheet(item: Bindable(model).pendingSignIn) { request in
-            if let signIn = model.signIn {
-                SignInSheet(request: request, signIn: signIn).environment(\.locale, AppLocale.current.locale)
-            }
+            .sheetStyle()
         }
         .task(id: model.id) { await model.watchFileSystem() }
         // Once its status is read, so its upstream is known.
@@ -106,19 +95,41 @@ struct RepositoryView: View {
             }
             .keyboardShortcut("r")
             .help("Read the repository's status again (⌘R)")
-            operationButton(.fetch, title: "Fetch", icon: "arrow.down.circle", key: "f",
-                            help: "Download new commits from the remote without changing your files (⇧⌘F)")
-            operationButton(.pull, title: "Pull", icon: "arrow.down.to.line", key: "l", count: model.status?.head.behind ?? 0,
-                            help: "Bring the remote's new commits into this branch (⇧⌘L)")
-            operationButton(.push, title: "Push", icon: "arrow.up.circle", key: "p", count: model.status?.head.ahead ?? 0,
-                            help: "Send this branch's new commits to the remote (⇧⌘P)")
+            operationButton(.fetch)
+            // The one the branch needs next is the main button instead.
+            if mainOperation != .pull { operationButton(.pull) }
+            if mainOperation != .push { operationButton(.push) }
             Menu {
                 OpenInMenuItems(model: model)
             } label: {
                 Label("Open In", systemImage: "arrow.up.forward.app")
             }
             .help("Open the repository in Finder, a terminal, an editor or on GitHub")
+            LogButton(showsLog: $showsLog)
         }
+        if let mainOperation {
+            let item = ToolbarItem(placement: .primaryAction) { operationButton(mainOperation, isMain: true).primaryButton() }
+            // In a narrow window the others go into the ">>" menu first. Not in
+            // the SDK of Xcode 26.
+            #if compiler(>=6.4)
+            if #available(macOS 26.1, *) { item.visibilityPriority(.high) } else { item }
+            #else
+            item
+            #endif
+        }
+    }
+
+    /// What brings the branch and its upstream level: the pull first, as a
+    /// push is refused before it.
+    private var mainOperation: RepositoryModel.RemoteOperation? {
+        for step in model.nextSteps {
+            switch step {
+            case .pull: return .pull
+            case .push, .publish: return .push
+            case .resolve, .finish, .commit: break
+            }
+        }
+        return nil
     }
 
     /// The first status read, shaped like the tab it opens on: a list, and
@@ -138,31 +149,55 @@ struct RepositoryView: View {
         }
     }
 
-    /// `count`: the commits it would pull or push, beside its icon.
-    private func operationButton(_ operation: RepositoryModel.RemoteOperation, title: LocalizedStringKey, icon: String,
-                                 key: KeyEquivalent, count: Int = 0, help: LocalizedStringKey) -> some View {
-        Button {
+    /// The main one is written out, with how many commits it would bring
+    /// or send; the others are icons.
+    private func operationButton(_ operation: RepositoryModel.RemoteOperation, isMain: Bool = false) -> some View {
+        let head = model.status?.head
+        let (title, icon, key, help): (Text, String, KeyEquivalent, LocalizedStringKey) = switch operation {
+        case .fetch:
+            (Text("Fetch"), "arrow.down.circle", "f", "Download new commits from the remote without changing your files (⇧⌘F)")
+        case .pull:
+            (isMain ? Text("Pull \(head?.behind ?? 0)") : Text("Pull"), "arrow.down.to.line", "l",
+             "Bring the remote's new commits into this branch (⇧⌘L)")
+        case .push:
+            (!isMain ? Text("Push") : head?.upstream == nil ? Text("Publish") : Text("Push \(head?.ahead ?? 0)"), "arrow.up.circle", "p",
+             "Send this branch's new commits to the remote (⇧⌘P)")
+        }
+        // Pull and push need a branch; git's own message for a detached HEAD says little.
+        let isDetached = operation != .fetch && head?.isDetached == true
+        return Button {
             Task { if operation == .push { await model.push() } else { await model.run(operation) } }
         } label: {
             if model.runningOperation == operation {
                 ProgressView().controlSize(.small)
-            } else if count > 0 {
-                HStack(spacing: 3) {
-                    Image(systemName: icon)
-                    Text(count, format: .number).monospacedDigit()
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(title))
-                .accessibilityValue(Text(count, format: .number))
+            } else if isMain {
+                PrimaryLabel { Label { title } icon: { Image(systemName: icon) }.labelStyle(.titleAndIcon) }
             } else {
-                Label(title, systemImage: icon)
+                Label { title } icon: { Image(systemName: icon) }
             }
         }
         .keyboardShortcut(key, modifiers: [.command, .shift])
-        // Pull and push need a branch; git's own message for a detached HEAD says little.
-        .disabled(model.runningOperation != nil || model.status == nil
-                  || (operation != .fetch && model.status?.head.isDetached == true))
-        .help(operation != .fetch && model.status?.head.isDetached == true
-              ? "HEAD isn't on a branch. Switch to a branch in Branches first." : help)
+        .disabled(model.runningOperation != nil || model.status == nil || isDetached)
+        .help(isDetached ? "HEAD isn't on a branch. Switch to a branch in Branches first." : help)
+    }
+}
+
+extension View {
+    /// What a remote operation of `model` may ask for: publishing a branch
+    /// that has no upstream, or an account.
+    func remoteDialogs(for model: RepositoryModel?) -> some View {
+        confirmationDialog("Publish “\(model?.pendingPublish ?? "")” to origin?",
+                           isPresented: Binding(get: { model?.pendingPublish != nil }, set: { if !$0 { model?.pendingPublish = nil } })) {
+            Button("Publish") {
+                if let model, let branch = model.pendingPublish { Task { await model.run(.push, setUpstream: branch) } }
+            }
+        } message: {
+            Text("The branch has no upstream yet. It will be pushed to origin and tracked from now on.")
+        }
+        .sheet(item: Binding(get: { model?.pendingSignIn }, set: { model?.pendingSignIn = $0 })) { request in
+            if let signIn = model?.signIn {
+                SignInSheet(request: request, signIn: signIn).sheetStyle()
+            }
+        }
     }
 }

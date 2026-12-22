@@ -102,7 +102,7 @@ struct CloneSheet: View {
         .frame(width: 560)
         .interactiveDismissDisabled(cloning != nil)
         .sheet(item: $signInRequest, onDismiss: { if clonedAfterSignIn { dismiss() } }) { request in
-            SignInSheet(request: request, signIn: list.signIn).environment(\.locale, AppLocale.current.locale)
+            SignInSheet(request: request, signIn: list.signIn).sheetStyle()
         }
     }
 

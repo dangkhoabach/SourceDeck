@@ -56,7 +56,10 @@ struct BranchesView: View {
                 .disabled(branches.tags.isEmpty)
                 .help("Send every tag to origin")
             }
-            .padding(10)
+            .glassButton()
+            .buttonBorderShape(.capsule)
+            .padding(.horizontal, 14)
+            .frame(height: 52)
             if branches.hasLoaded {
                 list
             } else {
@@ -64,6 +67,8 @@ struct BranchesView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .card()
+        .padding([.horizontal, .bottom], 12)
         .task(id: branches.model.refreshCount) { await branches.load() }
         .alert("New Branch", isPresented: $creating) {
             TextField("Name", text: $newName)
@@ -130,43 +135,48 @@ struct BranchesView: View {
 
     private var list: some View {
         List(selection: $selection) {
-            Section("Local") {
+            section("Local") {
                 // A branch with no commit yet has no ref to list.
                 if let head = branches.model.status?.head, head.isUnborn {
-                    BranchLabel(head: head).foregroundStyle(.secondary)
+                    BranchLabel(head: head).foregroundStyle(.secondary).softSelection(false)
                 }
                 ForEach(branches.local) { branch in
                     BranchRow(branch: branch)
                         .tag(branch.id)
+                        .softSelection(selection == branch.id)
                 }
             }
             if !branches.remote.isEmpty {
-                Section("Remote") {
+                section("Remote") {
                     ForEach(branches.remote) { branch in
                         BranchRow(branch: branch)
                             .tag(branch.id)
+                            .softSelection(selection == branch.id)
                     }
                 }
             }
-            Section("Stashes") {
+            section("Stashes") {
                 if branches.stashes.isEmpty {
-                    Text("No stashes").foregroundStyle(.secondary)
+                    Text("No stashes").foregroundStyle(.secondary).softSelection(false)
                 }
                 ForEach(branches.stashes) { stash in
                     StashRow(stash: stash)
                         .tag(stash.id)
+                        .softSelection(selection == stash.id)
                 }
             }
-            Section("Tags") {
+            section("Tags") {
                 if branches.tags.isEmpty {
-                    Text("No tags").foregroundStyle(.secondary)
+                    Text("No tags").foregroundStyle(.secondary).softSelection(false)
                 }
                 ForEach(branches.tags) { tag in
                     TagRow(tag: tag)
                         .tag(tag.id)
+                        .softSelection(selection == tag.id)
                 }
             }
         }
+        .cardList()
         .contextMenu(forSelectionType: String.self) { ids in
             if let id = ids.first { menu(for: id) }
         } primaryAction: { ids in
@@ -177,6 +187,13 @@ struct BranchesView: View {
                 branches.model.inspection = .stash(stash)
             }
         }
+    }
+
+    private func section(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
+        Section { content() } header: {
+            Text(title).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Theme.text)
+        }
+        .listSectionSeparator(.hidden)
     }
 
     @ViewBuilder
@@ -227,7 +244,7 @@ private struct BranchRow: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: branch.isHead ? "checkmark.circle.fill" : branch.isRemote ? "cloud" : "arrow.triangle.branch")
-                .foregroundStyle(branch.isHead ? Color.accentColor : .secondary)
+                .foregroundStyle(branch.isHead ? Theme.accent : Theme.mutedText)
                 .frame(width: 16)
             Text(verbatim: branch.name)
                 .fontWeight(branch.isHead ? .semibold : .regular)
@@ -237,7 +254,7 @@ private struct BranchRow: View {
             }
             Spacer(minLength: 0)
             if branch.upstreamGone {
-                Text("upstream deleted").font(.caption).foregroundStyle(.orange)
+                Text("upstream deleted").font(.caption).foregroundStyle(Theme.amber)
             }
             HStack(spacing: 4) {
                 if branch.ahead > 0 { Text("↑\(branch.ahead)") }
@@ -256,7 +273,7 @@ private struct TagRow: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "tag").foregroundStyle(.orange).frame(width: 16)
+            Image(systemName: "tag").foregroundStyle(Theme.amber).frame(width: 16)
             Text(verbatim: tag.name).lineLimit(1)
             Text(verbatim: tag.subject).foregroundStyle(.secondary).lineLimit(1)
             Spacer(minLength: 0)

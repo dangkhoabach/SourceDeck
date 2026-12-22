@@ -239,6 +239,22 @@ public actor GitRepository {
         return NameStatusParser.parse(try await run(arguments, readOnly: true).stdout)
     }
 
+    /// Lines the commit added and removed over all its files, compared as in
+    /// `commitFiles`; a binary file counts none.
+    public func commitLineCounts(_ oid: String) async throws -> LineCounts {
+        try Self.requireArgument(oid)
+        let arguments = ["diff-tree", "--no-commit-id", "--root", "-r", "-M", "--numstat", Self.firstParent, oid]
+        var counts = LineCounts()
+        // "12\t3\tpath", or "-\t-\tpath" for a binary file.
+        for line in try await run(arguments, readOnly: true).stdoutText.split(separator: "\n") {
+            let fields = line.split(separator: "\t", maxSplits: 2)
+            guard fields.count == 3 else { continue }
+            counts.added += Int(fields[0]) ?? 0
+            counts.removed += Int(fields[1]) ?? 0
+        }
+        return counts
+    }
+
     /// nil when there is nothing to show (the change was undone meanwhile).
     /// A rename needs both paths, or git shows it as an added file.
     public func diff(path: String, originalPath: String? = nil, area: DiffArea,

@@ -5,38 +5,24 @@ import SwiftUI
 struct BranchLabel: View {
     let head: BranchHead
 
-    var body: some View {
-        if let branch = head.branch {
-            if head.isUnborn {
-                Text("\(branch) (no commits yet)")
-            } else {
-                Text(branch)
-            }
-        } else {
-            Text("Detached HEAD at \(String(head.oid?.prefix(7) ?? ""))")
-        }
-    }
+    var body: some View { Text(verbatim: head.label) }
 }
 
-/// "↑2 ↓1" against the upstream; nothing when level, "no upstream" when
-/// the branch was never published. The sidebar draws the count to pull as
-/// a badge of its own (`showsBehind: false`).
-struct SyncCounts: View {
-    let head: BranchHead
-    var showsBehind = true
-
-    var body: some View {
-        if head.upstream == nil {
-            if !head.isUnborn && !head.isDetached {
-                Text("not published").foregroundStyle(.secondary)
-            }
-        } else {
-            HStack(spacing: 6) {
-                if head.ahead > 0 { Text("↑\(head.ahead)").help("Commits to push") }
-                if showsBehind, head.behind > 0 { Text("↓\(head.behind)").help("Commits to pull") }
-            }
-            .monospacedDigit()
+extension BranchHead {
+    var label: String {
+        guard let branch else {
+            return String(localized: "Detached HEAD at \(String(oid?.prefix(7) ?? ""))", bundle: AppLocale.bundle)
         }
+        return isUnborn ? String(localized: "\(branch) (no commits yet)", bundle: AppLocale.bundle) : branch
+    }
+
+    /// "main · 1 to push · 2 to pull", under the window's title.
+    var summary: String {
+        var parts = [label]
+        if upstream == nil, !isUnborn, !isDetached { parts.append(String(localized: "not published", bundle: AppLocale.bundle)) }
+        if ahead > 0 { parts.append(String(localized: "\(ahead) to push", bundle: AppLocale.bundle)) }
+        if behind > 0 { parts.append(String(localized: "\(behind) to pull", bundle: AppLocale.bundle)) }
+        return parts.joined(separator: " · ")
     }
 }
 
@@ -57,48 +43,9 @@ struct FetchDate: View {
     }
 }
 
-/// Counts of staged, changed, untracked and conflicted files as small
-/// coloured capsules; "Clean" when there is nothing.
-struct ChangeCounts: View {
-    let status: RepositoryStatus
-
-    var body: some View {
-        HStack(spacing: 6) {
-            if status.isClean {
-                Text("Clean").foregroundStyle(.secondary)
-            }
-            let conflicts = status.entries.count(where: \.isConflict)
-            if conflicts > 0 { capsule("\(conflicts) conflicted", .red) }
-            if status.stagedCount > 0 { capsule("\(status.stagedCount) staged", .green) }
-            if status.unstagedCount > 0 { capsule("\(status.unstagedCount) changed", .orange) }
-            if status.untrackedCount > 0 { capsule("\(status.untrackedCount) new", .blue) }
-        }
-        .font(.caption)
-        .monospacedDigit()
-    }
-
-    private func capsule(_ text: LocalizedStringKey, _ color: Color) -> some View {
-        Text(text)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 1)
-            .background(color.opacity(0.15), in: Capsule())
-            .foregroundStyle(color)
-    }
-}
-
-/// A merge, rebase or other operation git left half done.
-struct StateBadge: View {
-    let state: RepositoryState
-
-    var body: some View {
-        if let text {
-            Label(text, systemImage: "exclamationmark.triangle.fill")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.orange)
-        }
-    }
-
-    private var text: LocalizedStringKey? {
+/// A merge, rebase or other operation git left half done, in a word.
+enum StateBadge {
+    static func text(_ state: RepositoryState) -> LocalizedStringKey? {
         switch state {
         case .normal: nil
         case .merging: "Merging"
@@ -120,7 +67,7 @@ struct GitErrorBanner: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(.red)
+            Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Theme.red)
             VStack(alignment: .leading, spacing: 4) {
                 Text(GitErrorText.hint(for: error)).fontWeight(.medium)
                 Text(GitErrorText.output(of: error))
@@ -139,7 +86,7 @@ struct GitErrorBanner: View {
             }
         }
         .padding(10)
-        .background(.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+        .background(Theme.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
     }
 }
 

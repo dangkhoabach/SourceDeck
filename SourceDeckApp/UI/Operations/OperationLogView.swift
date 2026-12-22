@@ -16,7 +16,7 @@ struct OperationLogView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            Divider()
+            Rectangle().fill(Theme.line).frame(height: 1)
             if log.entries.isEmpty {
                 ContentUnavailableView("No git output yet", systemImage: "list.bullet.rectangle",
                                        description: Text("Fetch, pull, push and commit show what git said here."))
@@ -27,8 +27,8 @@ struct OperationLogView: View {
                         HStack(spacing: 6) {
                             switch entry.succeeded {
                             case nil: ProgressView().controlSize(.mini)
-                            case true?: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                            case false?: Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
+                            case true?: Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.green)
+                            case false?: Image(systemName: "xmark.octagon.fill").foregroundStyle(Theme.red)
                             }
                             Text(entry.repository).fontWeight(.medium)
                             Spacer()
@@ -50,7 +50,9 @@ struct OperationLogView: View {
                     }
                     .padding(.vertical, 2)
                 }
+                .scrollContentBackground(.hidden)
             }
         }
+        .background(Theme.sidebar)
     }
 }

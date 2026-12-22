@@ -8,6 +8,8 @@ import SwiftUI
 struct HistoryView: View {
     @Bindable var history: HistoryModel
     @FocusState private var searchFocused: Bool
+    /// The branch goes under the search field.
+    @State private var isNarrow = false
     @State private var newName = ""
     @State private var tagMessage = ""
 
@@ -25,7 +27,7 @@ struct HistoryView: View {
 
     var body: some View {
         let head = history.model.status?.head
-        PaneSplit(size: 300...700, idealSize: 440, otherMinSize: 360) {
+        PaneSplit(sizedPane: .second, size: 324...760, idealSize: 440, otherMinSize: 320) {
             VStack(spacing: 0) {
                 HStack(spacing: 6) {
                     if let path = history.filePath {
@@ -40,7 +42,6 @@ struct HistoryView: View {
                             .buttonStyle(.borderless)
                             .help("Show All History")
                     } else {
-                        branchPicker
                         NativeSearchField(text: $history.search, placeholder: String(localized: "Search history", bundle: AppLocale.bundle))
                             .focused($searchFocused)
                         Picker("Search in", selection: $history.scope) {
@@ -49,23 +50,38 @@ struct HistoryView: View {
                             Text("Path").tag(HistoryModel.SearchScope.path)
                         }
                         .labelsHidden()
+                        .buttonBorderShape(.capsule)
+                        .tint(nil as Color?)
                         .fixedSize()
                         .help("Where to look: commit messages, author names and emails, or a file or folder path")
-                        Button("File History…", systemImage: "clock.arrow.circlepath", action: chooseFile)
-                            .labelStyle(.iconOnly)
-                            .buttonStyle(.borderless)
-                            .help("Choose a file to see every commit that changed it")
+                        if !isNarrow {
+                            fileHistoryButton
+                            branchPicker
+                        }
                     }
                 }
-                .frame(minHeight: 22)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                list
+                .frame(minHeight: 28)
+                .padding(.leading, 4)
+                // The room there is, not what a long branch name asks for.
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: Bool.self) { $0.size.width < 440 } action: { isNarrow = $0 }
+                if isNarrow, history.filePath == nil {
+                    HStack(spacing: 6) {
+                        branchPicker
+                        Spacer(minLength: 0)
+                        fileHistoryButton
+                    }
+                    .padding(.leading, 4)
+                    .padding(.top, 6)
+                }
+                list.padding(.top, 8)
             }
         } second: {
             CommitDetailView(history: history)
-                .frame(maxHeight: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .card()
         }
+        .padding([.horizontal, .bottom], 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
             Button("Find") { searchFocused = true }
@@ -79,7 +95,7 @@ struct HistoryView: View {
         .task(id: history.selection) { await history.loadFiles() }
         .task(id: history.model.refreshCount) { await history.model.branches.load() }
         .sheet(item: $history.pendingReset) { commit in
-            ResetSheet(history: history, commit: commit).environment(\.locale, AppLocale.current.locale)
+            ResetSheet(history: history, commit: commit).sheetStyle()
         }
         .alert("Create Branch", isPresented: present(\.pendingBranch), presenting: history.pendingBranch) { commit in
             TextField("Name", text: $newName)
@@ -108,20 +124,56 @@ struct HistoryView: View {
         }
     }
 
+    private var fileHistoryButton: some View {
+        Button("File History…", systemImage: "clock.arrow.circlepath", action: chooseFile)
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .help("Choose a file to see every commit that changed it")
+    }
+
     /// Whose history: HEAD's, every branch's, or any local or remote branch's.
     private var branchPicker: some View {
         let branches = history.model.branches
-        return Picker("Branch", selection: $history.revision) {
-            Text(verbatim: history.model.status?.head.branch ?? "HEAD").tag(HistoryModel.Revision.head)
-            Text("All Branches").tag(HistoryModel.Revision.allBranches)
-            Divider()
-            ForEach(branches.local.filter { !$0.isHead }) { Text(verbatim: $0.name).tag(HistoryModel.Revision.branch($0.name)) }
-            Divider()
-            ForEach(branches.remote) { Text(verbatim: $0.name).tag(HistoryModel.Revision.branch($0.name)) }
+        let head = history.model.status?.head.branch ?? "HEAD"
+        let name: String? = switch history.revision {
+        case .head: head
+        case .allBranches: nil
+        case .branch(let name): name
         }
-        .labelsHidden()
-        .frame(maxWidth: 130)
-        .help("Whose history: the current branch's, every branch's, or another branch's")
+        let purpose = Text("Whose history: the current branch's, every branch's, or another branch's")
+        return Menu {
+            Picker("Branch", selection: $history.revision) {
+                Text(verbatim: head).tag(HistoryModel.Revision.head)
+                Text("All Branches").tag(HistoryModel.Revision.allBranches)
+                Divider()
+                ForEach(branches.local.filter { !$0.isHead }) { Text(verbatim: $0.name).tag(HistoryModel.Revision.branch($0.name)) }
+                Divider()
+                ForEach(branches.remote) { Text(verbatim: $0.name).tag(HistoryModel.Revision.branch($0.name)) }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            Label {
+                name.map { Text(verbatim: Self.shortened($0)) } ?? Text("All Branches")
+            } icon: {
+                Image(systemName: "arrow.triangle.branch")
+            }
+            .labelStyle(.titleAndIcon)
+            .lineLimit(1)
+        }
+        .menuStyle(.button)
+        .glassButton()
+        .buttonBorderShape(.capsule)
+        .fixedSize()
+        .accessibilityLabel(Text("Branch"))
+        .accessibilityValue(name.map { Text(verbatim: $0) } ?? Text("All Branches"))
+        // The label cuts a long name.
+        .help(name.map { Text(verbatim: $0 + "\n") + purpose } ?? purpose)
+    }
+
+    /// A long name keeps its ends: a menu button is as wide as its label.
+    private static func shortened(_ name: String) -> String {
+        name.count > 18 ? "\(name.prefix(8))…\(name.suffix(9))" : name
     }
 
     private func present(_ keyPath: ReferenceWritableKeyPath<HistoryModel, Commit?>) -> Binding<Bool> {
@@ -144,8 +196,11 @@ struct HistoryView: View {
         List(selection: $history.selection) {
             ForEach(history.commits, id: \.listKey) { commit in
                 CommitRow(commit: commit, graph: history.graph[commit.oid], graphWidth: history.graphWidth,
-                          isIncoming: history.incoming.contains(commit.oid))
+                          isIncoming: history.incoming.contains(commit.oid), isNarrow: isNarrow, isSelected: history.selection == commit.oid)
                     .tag(commit.oid)
+                    .softSelection(history.selection == commit.oid)
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
                     .contextMenu { CommitMenuItems(history: history, commit: commit) }
             }
             if !history.commits.isEmpty, !history.reachedEnd {
@@ -154,6 +209,8 @@ struct HistoryView: View {
                     .onAppear { Task { await history.loadMore() } }
             }
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
         .overlay {
             if let error = history.loadError {
                 GitErrorBanner(error: error).padding(12).frame(maxHeight: .infinity, alignment: .top)
@@ -181,89 +238,114 @@ private extension Commit {
     var listKey: String { "\(oid)-\(decorations.isEmpty ? "plain" : "refs")" }
 }
 
-/// SHA, title, refs, author and when; a merge is marked, and so is a
-/// commit a pull would bring. The graph on its left, when the list has one.
+/// Title, then keyword, SHA and author; refs and when on the right. A merge
+/// is marked, and so is a commit a pull would bring. The graph on its left,
+/// when the list has one.
 private struct CommitRow: View {
     let commit: Commit
     let graph: CommitGraph.Row?
     let graphWidth: Int
     let isIncoming: Bool
+    /// The title gets the date's place, and the lanes come closer.
+    let isNarrow: Bool
+    let isSelected: Bool
+
+    static let height: CGFloat = 52
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 6) {
-                SHABadge(oid: commit.shortOID)
-                if commit.isMerge {
-                    Image(systemName: "arrow.triangle.merge")
-                        .foregroundStyle(.purple)
-                        .help("Merge commit")
-                }
-                if isIncoming {
-                    Image(systemName: "arrow.down.circle")
-                        .foregroundStyle(.secondary)
-                        .help("On the remote, not in this branch yet: Pull brings it")
-                }
-                Text(verbatim: commit.title).lineLimit(1)
-            }
-            // Refs on a line of their own: three of them would squeeze the rest.
-            let decorations = commit.decorations
-            if !decorations.isEmpty {
-                HStack(spacing: 4) { ForEach(decorations, id: \.self) { RefChip(ref: $0) } }
-                    .font(.caption)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .clipped()
-            }
-            HStack(spacing: 6) {
-                Text(verbatim: commit.authorName).lineLimit(1)
-                Spacer(minLength: 0)
-                Text(commit.commitDate, format: .relative(presentation: .named))
-                    .fixedSize()
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        }
-        .padding(.vertical, 2)
-        .padding(.leading, graph == nil ? 0 : GraphCell.width(of: graphWidth) + 4)
-        .background(alignment: .leading) {
+        HStack(spacing: isNarrow ? 6 : 10) {
             if let graph {
-                GraphCell(row: graph, lanes: graphWidth,
+                GraphCell(row: graph, lanes: graphWidth, isNarrow: isNarrow, isSelected: isSelected,
                           isHead: commit.decorations.contains { $0.kind == .head || $0.kind == .detachedHead })
             }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: commit.headline)
+                    .font(.system(size: 13.5, weight: .medium))
+                    .foregroundStyle(Theme.text)
+                HStack(spacing: 5) {
+                    if commit.isMerge {
+                        Image(systemName: "arrow.triangle.merge")
+                            .foregroundStyle(Theme.purple)
+                            .help("Merge commit")
+                    }
+                    if isIncoming {
+                        Image(systemName: "arrow.down.circle")
+                            .foregroundStyle(Theme.accent)
+                            .help("On the remote, not in this branch yet: Pull brings it")
+                    }
+                    if isNarrow {
+                        date
+                        Text(verbatim: "·")
+                    }
+                    Text(verbatim: [commit.keyword, commit.shortOID, commit.authorName].compactMap { $0 }.joined(separator: " · "))
+                }
+                .font(.system(size: 12))
+                .monospacedDigit()
+                .foregroundStyle(Theme.mutedText)
+            }
+            .lineLimit(1)
+            Spacer(minLength: 0)
+            refs
+            if !isNarrow { date }
+        }
+        .padding(.leading, graph == nil ? 12 : 6)
+        .padding(.trailing, 12)
+        .frame(height: Self.height)
+    }
+
+    private var date: some View {
+        Text(commit.commitDate, format: .relative(presentation: .named))
+            .font(.system(size: 12))
+            .foregroundStyle(Theme.mutedText)
+            .fixedSize()
+    }
+
+    /// As many as leave the title some room; the rest are counted, and
+    /// named in the tooltip.
+    @ViewBuilder
+    private var refs: some View {
+        let decorations = commit.decorations
+        if !decorations.isEmpty {
+            ViewThatFits(in: .horizontal) {
+                ForEach((0...min(3, decorations.count)).reversed(), id: \.self) { count in
+                    HStack(spacing: 5) {
+                        ForEach(decorations.prefix(count), id: \.self) { RefChip(ref: $0) }
+                        if count < decorations.count {
+                            Chip(text: Text(verbatim: "+\(decorations.count - count)"), color: Theme.mutedText)
+                        }
+                    }
+                }
+            }
+            .help(Text(verbatim: decorations.map(\.name).joined(separator: "\n")))
         }
     }
 }
 
 /// A commit's row of the graph: the lines from the row above, the commit's
-/// dot at the height of its SHA, and the lines down to its parents. HEAD's
-/// dot has a ring. White on a selected row, as the SHA is.
+/// dot, and the lines down to its parents. HEAD's dot is hollow, the
+/// selected one's larger.
 private struct GraphCell: View {
     let row: CommitGraph.Row
     let lanes: Int
+    let isNarrow: Bool
+    let isSelected: Bool
     let isHead: Bool
-    @Environment(\.backgroundProminence) private var prominence
 
-    nonisolated private static let lane: CGFloat = 14
     /// Wider than this, the lanes on the right are cut off.
     private static let maxLanes = 8
-    /// How far the lines reach past the row, across the list's spacing
-    /// between rows, so they join the next row's.
-    private static let overhang: CGFloat = 8
-    /// The middle of the row's first line, below the row's top.
-    private static let dotY: CGFloat = 11
-    nonisolated private static let colors: [Color] = [.blue, .orange, .green, .purple, .pink, .teal, .red, .indigo, .mint, .brown]
-
-    static func width(of lanes: Int) -> CGFloat {
-        CGFloat(min(lanes, maxLanes)) * lane
-    }
+    /// How far the lines reach past the row, across any spacing between
+    /// rows, so they join the next row's.
+    private static let overhang: CGFloat = 4
+    nonisolated private static let colors = [Theme.accent, Theme.blue, Theme.purple, Theme.green, Theme.amber, Theme.teal, Theme.red]
 
     var body: some View {
-        let selected = prominence == .increased
+        // Side by side, a few lanes have room; many come closer.
+        let isSparse = lanes <= 3 && !isNarrow
+        let lane: CGFloat = isSparse ? 20 : isNarrow && lanes > 3 ? 11 : 14
         Canvas { context, size in
-            let top = Self.overhang, bottom = size.height - Self.overhang, dot = top + Self.dotY
-            func x(_ lane: Int) -> CGFloat { (CGFloat(lane) + 0.5) * Self.lane }
-            func color(_ index: Int) -> GraphicsContext.Shading {
-                .color(selected ? .white : Self.colors[index % Self.colors.count])
-            }
+            let top = Self.overhang, bottom = size.height - Self.overhang, dot = size.height / 2
+            func x(_ index: Int) -> CGFloat { (CGFloat(index) + 0.5) * lane }
+            func color(_ index: Int) -> GraphicsContext.Shading { .color(Self.colors[index % Self.colors.count]) }
             for line in row.lines {
                 let (from, to) = line.half == .upper ? (top, dot) : (dot, bottom)
                 let start = CGPoint(x: x(line.from), y: from), end = CGPoint(x: x(line.to), y: to)
@@ -273,64 +355,39 @@ private struct GraphCell: View {
                 let middle = (from + to) / 2
                 path.addCurve(to: end, control1: CGPoint(x: start.x, y: middle), control2: CGPoint(x: end.x, y: middle))
                 if line.half == .lower { path.addLine(to: CGPoint(x: end.x, y: size.height)) }
-                context.stroke(path, with: color(line.color), lineWidth: 2)
+                context.stroke(path, with: color(line.color), lineWidth: 2.5)
             }
-            let center = CGPoint(x: x(row.lane), y: dot)
-            let radius: CGFloat = isHead ? 3 : 4
-            context.fill(Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)),
-                         with: color(row.color))
+            let radius: CGFloat = (isSelected ? 7 : 5.5) - (isSparse ? 0 : 1)
+            let circle = Path(ellipseIn: CGRect(x: x(row.lane) - radius, y: dot - radius, width: radius * 2, height: radius * 2))
+            context.fill(circle, with: color(row.color))
             if isHead {
-                context.stroke(Path(ellipseIn: CGRect(x: center.x - 5.5, y: center.y - 5.5, width: 11, height: 11)),
-                               with: color(row.color), lineWidth: 1.5)
+                let hole = circle.applying(CGAffineTransform(translationX: -x(row.lane), y: -dot)
+                    .concatenating(CGAffineTransform(scaleX: 0.55, y: 0.55))
+                    .concatenating(CGAffineTransform(translationX: x(row.lane), y: dot)))
+                context.fill(hole, with: .color(Theme.window))
             }
         }
-        .frame(width: Self.width(of: lanes))
+        .frame(width: CGFloat(min(lanes, Self.maxLanes)) * lane + 4)
         .clipped()
         .padding(.vertical, -Self.overhang)
         .accessibilityHidden(true)
     }
 }
 
-/// The short SHA each commit is found by, first on its row. On a selected
-/// row the tint would vanish into the highlight, so it turns white there.
-private struct SHABadge: View {
-    let oid: String
-    @Environment(\.backgroundProminence) private var prominence
-
-    var body: some View {
-        let selected = prominence == .increased
-        Text(verbatim: oid)
-            .font(.system(.callout, design: .monospaced).weight(.semibold))
-            .foregroundStyle(selected ? AnyShapeStyle(.white) : AnyShapeStyle(.tint))
-            .padding(.horizontal, 5)
-            .padding(.vertical, 1)
-            .background(selected ? AnyShapeStyle(.white.opacity(0.2)) : AnyShapeStyle(.tint.opacity(0.14)),
-                        in: RoundedRectangle(cornerRadius: 5))
-            .fixedSize()
-    }
-}
-
 /// The checked-out branch with a checkmark, other local branches, remote
-/// branches with a cloud, tags with a tag. Only the icon is coloured, so
-/// the name stays readable on a selected row.
+/// branches with a cloud, tags with a tag.
 struct RefChip: View {
     let ref: CommitRef
 
     var body: some View {
         let (icon, color): (String, Color) = switch ref.kind {
-        case .head: ("checkmark.circle.fill", .accentColor)
-        case .detachedHead: ("smallcircle.filled.circle", .accentColor)
-        case .local: ("arrow.triangle.branch", .green)
-        case .remote: ("cloud", .secondary)
-        case .tag: ("tag.fill", .orange)
+        case .head: ("checkmark", Theme.accent)
+        case .detachedHead: ("smallcircle.filled.circle", Theme.accent)
+        case .local: ("arrow.triangle.branch", Theme.accent)
+        case .remote: ("cloud", Theme.mutedText)
+        case .tag: ("tag", Theme.amber)
         }
-        Label { Text(verbatim: ref.name) } icon: { Image(systemName: icon).foregroundStyle(color) }
-            .labelStyle(.titleAndIcon)
-            .lineLimit(1)
-            .fixedSize()
-            .padding(.horizontal, 5)
-            .padding(.vertical, 1)
-            .background(color.opacity(0.15), in: Capsule())
+        Chip(text: Text(verbatim: ref.name), systemImage: icon, color: color)
     }
 }
 

@@ -15,16 +15,17 @@ struct WorkingCopyView: View {
 
     var body: some View {
         let workingCopy = model.workingCopy
-        PaneSplit(size: 300...680, idealSize: 420, otherMinSize: 340) {
+        PaneSplit(size: 290...680, idealSize: 370, otherMinSize: 342) {
             // The composer keeps its height; the file list takes the rest.
             PaneSplit(.vertical, sizedPane: .second, size: 250...640, idealSize: 320, otherMinSize: 180) {
-                ChangeListView(workingCopy: workingCopy)
+                ChangeListView(workingCopy: workingCopy).card()
             } second: {
-                CommitComposerView(composer: model.composer)
+                CommitComposerView(composer: model.composer).card()
             }
         } second: {
-            DiffView(workingCopy: workingCopy)
+            DiffView(workingCopy: workingCopy).card()
         }
+        .padding([.horizontal, .bottom], 12)
         .task(id: DiffTrigger(refreshCount: model.refreshCount, selection: workingCopy.selection, options: workingCopy.diffOptions)) {
             await workingCopy.loadDiff()
         }

@@ -42,6 +42,8 @@ final class HistoryModel {
     var scope: SearchScope = .message
     var selection: String?
     private(set) var files: [CommitFileChange] = []
+    /// Over all of `files`; nil when it couldn't be read.
+    private(set) var lineCounts: LineCounts?
     var selectedFile: String?
     /// Folders closed in the tree layout; kept from one commit to the next.
     var collapsedFolders: Set<String> = []
@@ -159,13 +161,17 @@ final class HistoryModel {
     func loadFiles() async {
         guard let oid = selection else {
             files = []
+            lineCounts = nil
             filesCommit = nil
             selectedFile = nil
             return
         }
+        async let counts = try? model.repository.commitLineCounts(oid)
         let loaded = (try? await model.repository.commitFiles(oid)) ?? []
+        let lines = await counts
         guard !Task.isCancelled, selection == oid else { return }
         files = loaded
+        lineCounts = lines
         filesCommit = oid
         // In a file's history, that file, by its name at this commit.
         if let path = fileChanges[oid]?.path, loaded.contains(where: { $0.path == path }) {

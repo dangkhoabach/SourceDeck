@@ -7,7 +7,7 @@ import SwiftUI
 struct CommitComposerView: View {
     @Bindable var composer: CommitComposer
     @FocusState private var focusedLine: UUID?
-    @State private var showsPreview = true
+    @AppStorage(AppSettings.showsCommitPreviewKey) private var showsPreview = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -17,8 +17,7 @@ struct CommitComposerView: View {
                     .font(.system(.callout, design: .monospaced))
                     .scrollContentBackground(.hidden)
                     .padding(4)
-                    .background(.background, in: RoundedRectangle(cornerRadius: 6))
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
+                    .background(Theme.window, in: RoundedRectangle(cornerRadius: 8))
             } else {
                 CommitOutlineEditor(draft: $composer.draft, focusedLine: $focusedLine)
             }
@@ -26,12 +25,13 @@ struct CommitComposerView: View {
                 CommitPreview(message: composer.draft.message)
             }
             .font(.callout)
+            Rectangle().fill(Theme.line).frame(height: 1)
             CommitIssues(blockers: composer.blockers, warnings: composer.warnings)
             footer
         }
-        .padding(12)
+        .padding(14)
         .sheet(isPresented: Binding(get: { !composer.findings.isEmpty }, set: { if !$0 { composer.findings = [] } })) {
-            SensitiveWarningSheet(composer: composer).environment(\.locale, AppLocale.current.locale)
+            SensitiveWarningSheet(composer: composer).sheetStyle()
         }
         .alert("The message doesn't follow the format yet", isPresented: $composer.outlineSwitchFailed) {
             Button("OK") {}
@@ -53,6 +53,10 @@ struct CommitComposerView: View {
             } label: {
                 Text(verbatim: composer.draft.keyword.rawValue)
             }
+            .menuStyle(.button)
+            .glassButton()
+            .buttonBorderShape(.capsule)
+            .controlSize(.regular)
             .fixedSize()
             .disabled(composer.isRaw)
             .help(Self.description(of: composer.draft.keyword))
@@ -61,23 +65,26 @@ struct CommitComposerView: View {
                 Button {
                     indentFocusedLine(true)
                 } label: {
-                    Image(systemName: "increase.indent")
+                    Image(systemName: "increase.indent").foregroundStyle(Theme.mutedText)
                 }
+                .buttonStyle(.borderless)
                 .keyboardShortcut("]")
                 .help("Make the detail a sub-detail (⇥ or ⌘])")
                 Button {
                     indentFocusedLine(false)
                 } label: {
-                    Image(systemName: "decrease.indent")
+                    Image(systemName: "decrease.indent").foregroundStyle(Theme.mutedText)
                 }
+                .buttonStyle(.borderless)
                 .keyboardShortcut("[")
                 .help("Make the sub-detail a detail (⇧⇥ or ⌘[)")
             }
             Picker("Mode", selection: $composer.isRaw) {
-                Text("Outline").tag(false)
-                Text("Raw").tag(true)
+                Image(systemName: "list.dash").accessibilityLabel(Text("Outline")).help("Outline").tag(false)
+                Image(systemName: "chevron.left.forwardslash.chevron.right").accessibilityLabel(Text("Raw")).help("Raw").tag(true)
             }
             .pickerStyle(.segmented)
+            .tint(Theme.segment)
             .labelsHidden()
             .fixedSize()
             Menu {
@@ -89,6 +96,7 @@ struct CommitComposerView: View {
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
+            .tint(Theme.mutedText)
             .fixedSize()
         }
         .controlSize(.small)
@@ -108,19 +116,29 @@ struct CommitComposerView: View {
             Button {
                 Task { await composer.commit(push: composer.draft.pushAfterCommit) }
             } label: {
-                Text(commitTitle).frame(minWidth: 60)
+                PrimaryLabel {
+                    ViewThatFits(in: .horizontal) {
+                        Text(commitTitle)
+                        Text(composer.amend ? "Amend" : "Commit")
+                    }
+                    .lineLimit(1)
+                    .frame(minWidth: 60)
+                }
             }
             .keyboardShortcut(.return, modifiers: .command)
-            .buttonStyle(.borderedProminent)
-            // Disabled, the prominent style stays almost as blue; grey says
+            .primaryButton()
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            // Disabled, the prominent style stays almost as bright; grey says
             // "not yet" next to the reasons below the message.
-            .tint(disabled ? .gray : nil)
+            .tint(disabled ? .gray : Theme.primary)
             .disabled(disabled)
             .help("Commit the staged changes (⌘⏎), or commit and push (⇧⌘⏎)")
             // The same reason the screen shows under the message.
             .accessibilityHint(composer.blockers.first.map { Text(CommitIssues.text($0)) } ?? Text("Commit the staged changes"))
         }
         .toggleStyle(.checkbox)
+        .tint(Theme.segment)
         .lineLimit(1)
         .background {
             Button("Commit & Push") { Task { await composer.commit(push: true) } }
@@ -131,11 +149,12 @@ struct CommitComposerView: View {
     }
 
     private var commitTitle: LocalizedStringKey {
-        switch (composer.amend, composer.draft.pushAfterCommit) {
-        case (false, false): "Commit"
-        case (false, true): "Commit & Push"
-        case (true, false): "Amend"
-        case (true, true): "Amend & Push"
+        // Whether it pushes is ticked right beside it.
+        if composer.amend { return "Amend" }
+        return switch composer.model.status?.stagedCount ?? 0 {
+        case 0: "Commit"
+        case 1: "Commit 1 file"
+        case let count: "Commit \(count) files"
         }
     }
 
@@ -175,7 +194,7 @@ private struct CommitOutlineEditor: View {
                 HStack(spacing: 6) {
                     Text(verbatim: line.isSub ? "+" : "-")
                         .font(.system(.callout, design: .monospaced).weight(.bold))
-                        .foregroundStyle(line.isSub ? .blue : .orange)
+                        .foregroundStyle(Theme.accent)
                         .padding(.leading, line.isSub ? 18 : 0)
                     TextField(line.isSub ? "Sub-detail" : "Detail", text: $line.text)
                         .textFieldStyle(.plain)
@@ -199,11 +218,16 @@ private struct CommitOutlineEditor: View {
                             return .handled
                         }
                 }
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
             }
             .onMove { draft.lines.move(fromOffsets: $0, toOffset: $1) }
         }
-        .listStyle(.bordered)
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
         .alternatingRowBackgrounds(.disabled)
+        // The rows' own inset, so the marks line up with the keyword.
+        .padding(.horizontal, -8)
         .frame(minHeight: 70)
     }
 
@@ -231,7 +255,7 @@ private struct CommitPreview: View {
                 .padding(8)
         }
         .frame(maxHeight: 110)
-        .background(.quinary, in: RoundedRectangle(cornerRadius: 6))
+        .background(Theme.window, in: RoundedRectangle(cornerRadius: 8))
     }
 
     private var attributed: AttributedString {
@@ -255,21 +279,26 @@ private struct CommitPreview: View {
     }
 }
 
-/// Why Commit is greyed out, in red; warnings that don't block, in orange.
+/// Why Commit is greyed out, in red; warnings that don't block, in amber;
+/// or that there is nothing to fix.
 private struct CommitIssues: View {
     let blockers: [CommitComposer.Blocker]
     let warnings: [CommitMessageIssue]
 
     var body: some View {
-        if !blockers.isEmpty || !warnings.isEmpty {
+        if blockers.isEmpty, warnings.isEmpty {
+            Label { Text("Follows the message rules") } icon: { Image(systemName: "checkmark").foregroundStyle(Theme.green) }
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.secondaryText)
+        } else {
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(blockers.indices, id: \.self) { index in
                     Label { Text(Self.text(blockers[index])) } icon: { Image(systemName: "xmark.circle.fill") }
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Theme.red)
                 }
                 ForEach(warnings.indices, id: \.self) { index in
                     Label { Text(Self.text(warnings[index])) } icon: { Image(systemName: "exclamationmark.triangle.fill") }
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Theme.amber)
                 }
             }
             .font(.caption)

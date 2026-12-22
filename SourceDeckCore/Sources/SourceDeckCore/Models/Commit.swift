@@ -25,10 +25,25 @@ public struct Commit: Sendable, Equatable, Identifiable {
     /// its own, so the first detail follows it: "Fix Bug · Fix login not
     /// returning token". Any other message shows its first line.
     public var title: String {
+        keyword.map { "\($0) · \(headline)" } ?? headline
+    }
+
+    /// "Fix Bug", from a git-rule header with a detail under it.
+    public var keyword: String? { ruleParts.map { String($0.keyword) } }
+
+    /// The first detail of a git-rule message, or the first line of any other.
+    public var headline: String { ruleParts.map { String($0.detail) } ?? summary }
+
+    private var ruleParts: (keyword: Substring, detail: Substring)? {
         let lines = message.split(separator: "\n", maxSplits: 2, omittingEmptySubsequences: false)
         guard lines.count > 1, lines[0].hasPrefix("+ "), lines[0].hasSuffix(" +"), lines[0].count > 4,
-              lines[1].hasPrefix(" - ") else { return summary }
-        return "\(lines[0].dropFirst(2).dropLast(2)) · \(lines[1].dropFirst(3))"
+              lines[1].hasPrefix(" - ") else { return nil }
+        return (lines[0].dropFirst(2).dropLast(2), lines[1].dropFirst(3))
+    }
+
+    /// The lines under `headline`.
+    public var details: String {
+        ruleParts == nil ? body : message.split(separator: "\n", maxSplits: 2, omittingEmptySubsequences: false).dropFirst(2).joined(separator: "\n")
     }
 
     /// The refs pointing here, by kind. A remote's HEAD only points at its

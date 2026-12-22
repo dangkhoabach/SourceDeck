@@ -56,6 +56,12 @@ import Testing
         #expect(commit("+ Update +").title == "+ Update +")
         #expect(commit("Merge branch 'feature'").title == "Merge branch 'feature'")
         #expect(commit("+ Update +\n\nbody").title == "+ Update +")
+
+        let ruled = commit("+ Fix Bug +\n - Fix login\n  + Add null check\n - Log it")
+        #expect(ruled.keyword == "Fix Bug" && ruled.headline == "Fix login" && ruled.details == "  + Add null check\n - Log it")
+        #expect(commit("+ Update +\n - One").details == "")
+        let plain = commit("Fix login\n\nIt was null.")
+        #expect(plain.keyword == nil && plain.headline == "Fix login" && plain.details == "It was null.")
     }
 
     @Test func bodyAfterABlankLine() {

@@ -2,9 +2,10 @@ import AppKit
 import SourceDeckCore
 import SwiftUI
 
-/// Dashboard, then the repositories in the user's order (drag to reorder),
-/// with Settings pinned under them as in the author's other apps. Dropping
-/// folders from Finder adds them.
+/// Dashboard, then the repositories by what is left to do, in the user's
+/// order inside each group (drag to reorder), with Settings pinned under
+/// them as in the author's other apps. Dropping folders from Finder adds
+/// them.
 struct RepositorySidebar: View {
     @Bindable var list: RepositoryList
     @State private var renaming: RepositoryModel?
@@ -13,28 +14,15 @@ struct RepositorySidebar: View {
 
     var body: some View {
         List(selection: $list.selection) {
-            Section("Overview") {
-                Label("Dashboard", systemImage: "square.grid.2x2")
-                    .tag(RepositoryList.Selection.dashboard)
-            }
-            Section("Repositories") {
-                ForEach(list.models) { model in
-                    RepositoryRow(model: model)
-                        .tag(RepositoryList.Selection.repository(model.id))
-                        .contextMenu {
-                            OpenInMenuItems(model: model)
-                            Divider()
-                            Button("Rename…") {
-                                draftName = model.record.name
-                                renaming = model
-                            }
-                            AvatarMenuItems(list: list, model: model)
-                            Button("Remove from List…", role: .destructive) { removing = model }
-                        }
-                }
-                .onMove { list.move(fromOffsets: $0, toOffset: $1) }
-            }
+            DashboardRow(needsYou: list.models(.needsYou).count, isSelected: list.selection == .dashboard)
+                .tag(RepositoryList.Selection.dashboard)
+                .softSelection(list.selection == .dashboard, inset: 8)
+            group("Needs you", .needsYou)
+            group("Ready to sync", .readyToSync)
+            group("In sync", .inSync)
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.sidebar)
         .dropDestination(for: URL.self) { urls, _ in
             Task { await list.add(urls) }
             return !urls.isEmpty
@@ -50,6 +38,8 @@ struct RepositorySidebar: View {
                 // Settings is its own window here, so the row never shows as selected.
                 SidebarSettingsRow(isSelected: false) { WindowPresenter.showSettings() }
             }
+            // The list runs on under an inset: it would show through the text.
+            .background(Theme.sidebar)
         }
         .alert("Rename Repository", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Name", text: $draftName)
@@ -63,6 +53,34 @@ struct RepositorySidebar: View {
             Button("Remove", role: .destructive) { if let removing { list.remove(removing) } }
         } message: {
             Text("The folder and its files stay on disk.")
+        }
+    }
+
+    @ViewBuilder
+    private func group(_ title: LocalizedStringKey, _ attention: Attention) -> some View {
+        let models = list.models(attention)
+        if !models.isEmpty {
+            Section {
+                ForEach(models) { model in
+                    let isSelected = list.selection == .repository(model.id)
+                    RepositoryRow(model: model, isSelected: isSelected)
+                        .tag(RepositoryList.Selection.repository(model.id))
+                        .softSelection(isSelected, inset: 8)
+                        .contextMenu {
+                            OpenInMenuItems(model: model)
+                            Divider()
+                            Button("Rename…") {
+                                draftName = model.record.name
+                                renaming = model
+                            }
+                            AvatarMenuItems(list: list, model: model)
+                            Button("Remove from List…", role: .destructive) { removing = model }
+                        }
+                }
+                .onMove { list.move(models, fromOffsets: $0, toOffset: $1) }
+            } header: {
+                Text(title).foregroundStyle(Theme.mutedText)
+            }
         }
     }
 }
@@ -130,102 +148,83 @@ private struct AddMenuButton: NSViewRepresentable {
     }
 }
 
-private struct RepositoryRow: View {
-    let model: RepositoryModel
+/// Dashboard, with how many repositories need the user.
+private struct DashboardRow: View {
+    let needsYou: Int
+    let isSelected: Bool
 
     var body: some View {
-        HStack(spacing: 6) {
-            RepositoryAvatar(model: model, size: 26)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(model.record.name).lineLimit(1)
-                if let head = model.status?.head {
-                    BranchLabel(head: head)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                } else if model.refreshError == nil {
-                    SkeletonBlock(width: 70, height: 8).padding(.vertical, 3).skeleton()
-                }
+        HStack(spacing: 8) {
+            Image(systemName: "square.grid.2x2").foregroundStyle(Theme.accent).frame(width: 20)
+            Text("Dashboard").fontWeight(isSelected ? .semibold : .regular).foregroundStyle(Theme.text)
+            Spacer(minLength: 4)
+            if needsYou > 0 {
+                Text(needsYou, format: .number)
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.accent)
+                    .accessibilityLabel(needsYou == 1 ? Text("1 repository needs you") : Text("\(needsYou) repositories need you"))
             }
+        }
+        .frame(height: 24)
+    }
+}
+
+/// Picture, name and the one thing to know: conflicts, files to commit, or
+/// commits to pull or push. The tooltip has the branch and the rest. One
+/// height whatever it shows, as the list keeps a row's first height.
+private struct RepositoryRow: View {
+    let model: RepositoryModel
+    let isSelected: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            RepositoryAvatar(model: model, size: 20)
+            Text(model.record.name)
+                .fontWeight(isSelected ? .semibold : .regular)
+                .foregroundStyle(isSelected ? Theme.text : Theme.secondaryText)
+                .lineLimit(1)
             Spacer(minLength: 4)
             if model.runningOperation != nil {
                 ProgressView().controlSize(.mini)
             } else if model.refreshError != nil || model.operationError != nil {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.red)
+                    .accessibilityLabel(Text("The last operation failed"))
             }
             if let status = model.status {
-                SyncCounts(head: status.head, showsBehind: false)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if status.head.upstream != nil, status.head.behind > 0 {
-                    BehindCountBadge(count: status.head.behind)
-                }
-                if !status.isClean {
-                    ChangeCountBadge(status: status)
-                }
+                note(status)
+                    .font(.system(size: 11.5, weight: model.attention == .needsYou ? .semibold : .regular))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    // A narrow sidebar shortens the name, never the count.
+                    .fixedSize()
+            } else if model.refreshError == nil {
+                SkeletonBlock(width: 18, height: 8).skeleton()
+            }
+        }
+        .frame(height: 24)
+        .help(Text(verbatim: summary))
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(Text(verbatim: summary))
+    }
+
+    private func note(_ status: RepositoryStatus) -> some View {
+        HStack(spacing: 6) {
+            if status.head.behind > 0 { Text(verbatim: "↓\(status.head.behind)").foregroundStyle(Theme.mutedText) }
+            if status.head.ahead > 0 { Text(verbatim: "↑\(status.head.ahead)").foregroundStyle(Theme.mutedText) }
+            if status.hasConflicts {
+                Text("conflict").foregroundStyle(Theme.red)
+            } else if let state = StateBadge.text(status.state) {
+                Text(state).foregroundStyle(Theme.red)
+            } else if !status.isClean {
+                Text(status.entries.count, format: .number)
+                    .foregroundStyle(model.attention == .needsYou ? Theme.amber : Theme.mutedText)
             }
         }
     }
-}
-
-/// How many commits a pull would bring, as a solid blue badge, so it can be
-/// read from across the list without opening the repository.
-private struct BehindCountBadge: View {
-    let count: Int
-
-    var body: some View {
-        Text(verbatim: "↓\(count > 999 ? "999+" : String(count))")
-            .font(.caption2.weight(.semibold))
-            .monospacedDigit()
-            .foregroundStyle(.white)
-            .padding(.horizontal, 5)
-            .frame(minWidth: 18, minHeight: 15)
-            .background(.blue, in: Capsule())
-            .fixedSize()
-            .help(summary)
-            .accessibilityLabel(summary)
-    }
 
     private var summary: String {
-        String(localized: "\(count) commits to pull", bundle: AppLocale.bundle)
-    }
-}
-
-/// How many files have uncommitted changes, each counted once (a partly
-/// staged file is one). Red with a conflict, green when everything is
-/// staged and ready to commit, orange otherwise; the tooltip splits the
-/// count the way the Dashboard does. Solid, so it stays readable on the
-/// selected row.
-private struct ChangeCountBadge: View {
-    let status: RepositoryStatus
-
-    var body: some View {
-        let count = status.entries.count
-        Text(verbatim: count > 999 ? "999+" : String(count))
-            .font(.caption2.weight(.semibold))
-            .monospacedDigit()
-            .foregroundStyle(.white)
-            .padding(.horizontal, 5)
-            .frame(minWidth: 18, minHeight: 15)
-            .background(color, in: Capsule())
-            // A narrow sidebar shortens the name, never the count.
-            .fixedSize()
-            .help(summary)
-            .accessibilityLabel(summary)
-    }
-
-    private var color: Color {
-        if status.hasConflicts { return .red }
-        return status.unstagedCount == 0 && status.untrackedCount == 0 ? .green : .orange
-    }
-
-    private var summary: String {
-        let conflicts = status.entries.count(where: \.isConflict)
-        var parts: [String] = []
-        if conflicts > 0 { parts.append(String(localized: "\(conflicts) conflicted", bundle: AppLocale.bundle)) }
-        if status.stagedCount > 0 { parts.append(String(localized: "\(status.stagedCount) staged", bundle: AppLocale.bundle)) }
-        if status.unstagedCount > 0 { parts.append(String(localized: "\(status.unstagedCount) changed", bundle: AppLocale.bundle)) }
-        if status.untrackedCount > 0 { parts.append(String(localized: "\(status.untrackedCount) new", bundle: AppLocale.bundle)) }
-        return parts.joined(separator: ", ")
+        guard let status = model.status else { return model.record.path }
+        return [status.head.summary, status.isClean ? nil : status.changeSummary].compactMap { $0 }.joined(separator: "\n")
     }
 }

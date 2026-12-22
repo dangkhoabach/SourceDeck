@@ -11,22 +11,8 @@ struct DiffView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                // While another file is read, its name already.
-                if let row = workingCopy.isLoadingDiff ? workingCopy.selection.first : workingCopy.diffRow {
-                    Text(verbatim: row.path)
-                        .fontWeight(.medium)
-                        .lineLimit(1)
-                        .truncationMode(.head)
-                        .textSelection(.enabled)
-                }
-                Spacer(minLength: 0)
-                DiffOptionsControls(options: $workingCopy.diffOptions)
-            }
-            .controlSize(.small)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            Divider()
+            DiffHeader(path: (workingCopy.isLoadingDiff ? workingCopy.selection.first : workingCopy.diffRow)?.path,
+                       counts: lineCounts, options: $workingCopy.diffOptions)
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -45,6 +31,11 @@ struct DiffView: View {
         } message: {
             Text("Their changes in the working copy are lost. This can't be undone.")
         }
+    }
+
+    private var lineCounts: LineCounts? {
+        guard !workingCopy.isLoadingDiff, case .file(let file, _, _) = workingCopy.diff else { return nil }
+        return file.lineCounts
     }
 
     @ViewBuilder
@@ -66,7 +57,7 @@ struct DiffView: View {
             ContentUnavailableView("\(count) files selected", systemImage: "doc.on.doc")
         case .conflict:
             ContentUnavailableView("Conflicted file", systemImage: "exclamationmark.triangle",
-                                   description: Text("Resolve it in an editor or Sourcetree, then stage it."))
+                                   description: Text("Resolve it in an editor, then stage it."))
         case .tooLarge(let path):
             TooLargeView(url: workingCopy.model.record.url.appendingPathComponent(path))
         case .unchanged:
@@ -105,22 +96,94 @@ struct DiffView: View {
     }
 }
 
-/// "Ignore Whitespace" and the context picker, shared by the working copy
-/// and History.
-struct DiffOptionsControls: View {
+/// Above a diff: the file, the lines added and removed, and how to show it.
+struct DiffHeader: View {
+    /// While another file is read, its name already.
+    let path: String?
+    let counts: LineCounts?
     @Binding var options: DiffOptions
 
     var body: some View {
-        Toggle("Ignore Whitespace", isOn: $options.ignoresWhitespace)
-            .toggleStyle(.checkbox)
-            .help("Hide changes that only add or remove spaces. Hunk buttons are off meanwhile: what is shown isn't exactly what is in the file.")
-        Picker("Context", selection: $options.context) {
-            Text("3 lines").tag(3)
-            Text("10 lines").tag(10)
-            Text("Whole file").tag(DiffOptions.wholeFile)
+        ViewThatFits(in: .horizontal) {
+            row(isCompact: false)
+            row(isCompact: true)
         }
-        .fixedSize()
-        .help("Unchanged lines shown around each change")
+        .padding(.leading, 16)
+        .padding(.trailing, 12)
+        .frame(height: 48)
+    }
+
+    private func row(isCompact: Bool) -> some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 10) {
+                if let path {
+                    FilePath(path: path).font(.system(size: 14)).textSelection(.enabled)
+                    if let counts { LineCountChips(counts: counts) }
+                }
+            }
+            // The same room asked for whatever the name, so the controls
+            // keep their form from file to file.
+            .frame(minWidth: 0, idealWidth: 160, maxWidth: .infinity, alignment: .leading)
+            DiffOptionsControls(options: $options, isCompact: isCompact)
+        }
+    }
+}
+
+struct LineCountChips: View {
+    let counts: LineCounts
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if counts.added > 0 { Chip(text: Text(verbatim: "+\(counts.added)"), color: Theme.green) }
+            if counts.removed > 0 { Chip(text: Text(verbatim: "−\(counts.removed)"), color: Theme.red) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("\(counts.added) lines added, \(counts.removed) removed"))
+    }
+}
+
+/// "Ignore Whitespace" and the context menu, shared by the working copy
+/// and History.
+struct DiffOptionsControls: View {
+    @Binding var options: DiffOptions
+    /// In a narrow pane: Ignore Whitespace as an icon.
+    var isCompact = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Menu {
+                Picker("Context", selection: $options.context) {
+                    Text("3 lines").tag(3)
+                    Text("10 lines").tag(10)
+                    Text("Whole file").tag(DiffOptions.wholeFile)
+                }
+                .pickerStyle(.inline)
+            } label: {
+                switch options.context {
+                case DiffOptions.wholeFile: Text("Whole file")
+                case 10: Text("10 lines")
+                default: Text("3 lines")
+                }
+            }
+            .menuStyle(.button)
+            .glassButton()
+            .fixedSize()
+            .help("Unchanged lines shown around each change")
+            .accessibilityLabel(Text("Context"))
+            Toggle(isOn: $options.ignoresWhitespace) {
+                if isCompact {
+                    Image(systemName: "space").frame(height: 16).accessibilityLabel(Text("Ignore Whitespace"))
+                } else {
+                    Text("Ignore Whitespace")
+                }
+            }
+                .toggleStyle(.button)
+                .glassButton()
+                .fixedSize()
+                .help("Hide changes that only add or remove spaces. Hunk buttons are off meanwhile: what is shown isn't exactly what is in the file.")
+        }
+        .buttonBorderShape(.capsule)
+        .controlSize(.regular)
     }
 }
 
@@ -198,7 +261,7 @@ private struct DiffLines: View {
                     }
                 }
             }
-            .font(.system(.callout, design: .monospaced))
+            .font(.system(size: 12.5, design: .monospaced))
         }
     }
 
@@ -217,35 +280,47 @@ private struct HunkHeader: View {
         let hunk = file.hunks[index]
         let picked = actions?.selectedLines[index] ?? []
         HStack(spacing: 8) {
-            Text(verbatim: "@@ -\(hunk.oldStart),\(hunk.oldCount) +\(hunk.newStart),\(hunk.newCount) @@ \(hunk.section)")
-                .foregroundStyle(.secondary)
+            // A deletion at the end has no lines in the new file: the old ones.
+            let (start, count) = hunk.newCount > 0 ? (hunk.newStart, hunk.newCount) : (hunk.oldStart, hunk.oldCount)
+            (Text("Lines \(start)–\(start + max(count, 1) - 1)") + Text(verbatim: hunk.section.isEmpty ? "" : " · \(hunk.section)"))
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Theme.mutedText)
                 .lineLimit(1)
+                .help(Text(verbatim: "@@ -\(hunk.oldStart),\(hunk.oldCount) +\(hunk.newStart),\(hunk.newCount) @@ \(hunk.section)"))
             Spacer(minLength: 0)
             if let actions {
                 ForEach(actions.modes, id: \.self) { mode in
-                    Button(title(mode, lines: picked.count)) {
+                    // With lines picked, what the picking was for stands out.
+                    let isMain = !picked.isEmpty && mode != .discard
+                    let button = Button {
                         actions.perform(mode, file, index, picked.isEmpty ? nil : picked)
+                    } label: {
+                        if isMain { PrimaryLabel { title(mode, lines: picked.count) } } else { title(mode, lines: picked.count) }
                     }
+                    if isMain { button.primaryButton() } else { button.glassButton() }
                 }
             }
         }
-        .font(.system(.caption, design: .monospaced))
-        .controlSize(.small)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.quaternary.opacity(0.6))
-        .padding(.top, index == 0 ? 0 : 8)
+        .font(.system(size: 12, weight: .medium))
+        .buttonBorderShape(.capsule)
+        .controlSize(.regular)
+        .padding(.leading, 16)
+        .padding(.trailing, 12)
+        .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+        .background(Theme.strip, in: Rectangle())
     }
 
-    private func title(_ mode: PatchMode, lines: Int) -> LocalizedStringKey {
+    private func title(_ mode: PatchMode, lines: Int) -> Text {
         switch (mode, lines) {
-        case (.stage, 0): "Stage Hunk"
-        case (.unstage, 0): "Unstage Hunk"
-        case (.discard, 0): "Discard Hunk…"
-        case (.stage, _): "Stage Lines (\(lines))"
-        case (.unstage, _): "Unstage Lines (\(lines))"
-        case (.discard, _): "Discard Lines (\(lines))…"
+        case (.stage, 0): Text("Stage")
+        case (.unstage, 0): Text("Unstage")
+        case (.discard, 0): Text("Discard…")
+        case (.stage, 1): Text("Stage 1 line")
+        case (.unstage, 1): Text("Unstage 1 line")
+        case (.discard, 1): Text("Discard 1 line…")
+        case (.stage, _): Text("Stage \(lines) lines")
+        case (.unstage, _): Text("Unstage \(lines) lines")
+        case (.discard, _): Text("Discard \(lines) lines…")
         }
     }
 }
@@ -271,8 +346,12 @@ private struct DiffLineRow: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.vertical, 1)
-        .background(background)
+        .padding(.vertical, 3.5)
+        // A shape of its own: a bare colour takes on the card's round corners.
+        .background(background, in: Rectangle())
+        .overlay {
+            if isPicked { Rectangle().strokeBorder(tint.opacity(0.5)).allowsHitTesting(false) }
+        }
     }
 
     @ViewBuilder
@@ -281,14 +360,15 @@ private struct DiffLineRow: View {
             number(line.oldLine)
             number(line.newLine)
             Text(verbatim: sign)
-                .foregroundStyle(isPicked ? Color.white : signColor)
-                .frame(width: 16)
+                .fontWeight(.bold)
+                .foregroundStyle(tint)
+                .frame(width: 24)
         }
-        .background(isPicked ? Color.accentColor : .clear)
         if let pick {
             Button(action: pick) { content.contentShape(Rectangle()) }
                 .buttonStyle(.plain)
                 .help("Pick this line to stage, unstage or discard it alone")
+                .accessibilityAddTraits(isPicked ? .isSelected : [])
         } else {
             content
         }
@@ -296,7 +376,7 @@ private struct DiffLineRow: View {
 
     private func number(_ value: Int?) -> some View {
         Text(verbatim: value.map(String.init) ?? "")
-            .foregroundStyle(isPicked ? AnyShapeStyle(Color.white) : AnyShapeStyle(.tertiary))
+            .foregroundStyle(Theme.mutedText)
             .frame(width: numberWidth, alignment: .trailing)
             .padding(.trailing, 4)
     }
@@ -308,11 +388,10 @@ private struct DiffLineRow: View {
         guard let partner, line.kind == .added || line.kind == .removed,
               let changes = line.kind == .removed ? WordDiff.changes(old: line.displayText, new: partner.displayText)
                                                     : WordDiff.changes(old: partner.displayText, new: line.displayText) else { return text }
-        let tint: Color = line.kind == .added ? .green.opacity(0.35) : .red.opacity(0.35)
         for range in line.kind == .removed ? changes.old : changes.new {
             let start = text.index(text.startIndex, offsetByCharacters: range.lowerBound)
             let end = text.index(start, offsetByCharacters: range.count)
-            text[start..<end].backgroundColor = tint
+            text[start..<end].backgroundColor = tint.opacity(0.3)
         }
         return text
     }
@@ -320,21 +399,17 @@ private struct DiffLineRow: View {
     private var sign: String {
         switch line.kind {
         case .added: "+"
-        case .removed: "-"
+        case .removed: "−"
         case .context, .noNewlineMarker: " "
         }
     }
 
-    private var signColor: Color {
-        line.kind == .added ? .green : line.kind == .removed ? .red : .secondary
+    private var tint: Color {
+        line.kind == .added ? Theme.green : line.kind == .removed ? Theme.red : Theme.mutedText
     }
 
     private var background: Color {
-        switch line.kind {
-        case .added: .green.opacity(0.12)
-        case .removed: .red.opacity(0.12)
-        case .context, .noNewlineMarker: .clear
-        }
+        line.kind == .added || line.kind == .removed ? tint.opacity(isPicked ? 0.28 : 0.13) : .clear
     }
 }
 

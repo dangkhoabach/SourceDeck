@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Settings, pinned under the sidebar's list as in the author's other apps:
 /// below a line, in the same place however long the list grows. Drawn like a
-/// sidebar row, with the selection's accent pill while Settings is open.
+/// sidebar row, with the selection's coral while Settings is open.
 struct SidebarSettingsRow: View {
     var title = Text("Settings")
     var systemImage = "gearshape"
@@ -13,18 +13,18 @@ struct SidebarSettingsRow: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Divider()
+            Rectangle().fill(Theme.line).frame(height: 1)
             Button(action: action) {
                 // Icon column and spacing as the list's own rows, so the
                 // titles line up.
                 HStack(spacing: 6) {
                     Image(systemName: systemImage)
                         .font(.system(size: 16))
-                        .foregroundStyle(isSelected ? Color.white : Color.secondary)
+                        .foregroundStyle(isSelected ? Theme.accent : Theme.mutedText)
                         .frame(width: 22)
                     title.lineLimit(1)
                 }
-                .foregroundStyle(isSelected ? Color.white : Color.primary)
+                .foregroundStyle(isSelected ? Theme.text : Theme.secondaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 8)
                 .frame(height: 32)
@@ -39,7 +39,7 @@ struct SidebarSettingsRow: View {
     }
 
     private var background: Color {
-        if isSelected { return .accentColor }
+        if isSelected { return Theme.selection }
         return isHovered ? Color.primary.opacity(0.06) : .clear
     }
 }
