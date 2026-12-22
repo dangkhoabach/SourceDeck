@@ -13,6 +13,7 @@ final class AuthHTTPServer: @unchecked Sendable {
 
     let port: Int
     private let process = Process()
+    private let ended = DispatchSemaphore(value: 0)
 
     /// - Parameter root: the folder of bare repositories, served at "/<name>".
     init(root: URL, username: String, password: String) throws {
@@ -23,6 +24,7 @@ final class AuthHTTPServer: @unchecked Sendable {
         process.arguments = ["-I", script.path, root.path, username, password]
         process.standardOutput = output
         process.standardError = FileHandle.nullDevice
+        process.terminationHandler = { [ended] _ in ended.signal() }
         try process.run()
         var line = Data()
         while !line.contains(UInt8(ascii: "\n")) {
@@ -35,7 +37,9 @@ final class AuthHTTPServer: @unchecked Sendable {
 
     deinit {
         process.terminate()
-        process.waitUntilExit()
+        // `waitUntilExit` can sleep on after the process has ended when
+        // another thread started it.
+        ended.wait()
     }
 
     func url(_ repository: String) -> String { "http://127.0.0.1:\(port)/\(repository)" }
