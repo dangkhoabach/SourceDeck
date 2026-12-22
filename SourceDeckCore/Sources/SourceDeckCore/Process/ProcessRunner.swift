@@ -86,10 +86,13 @@ enum ProcessRunner {
 }
 
 /// Everything the background threads share, behind one lock. `Process` is
-/// not `Sendable`; it is only touched here to terminate it.
+/// not `Sendable`; it is only touched here to terminate it, and let go of as
+/// soon as it ends: a cancelled timer keeps its closure until the deadline, so
+/// each finished command held its pipes open for the whole timeout, and about
+/// a hundred commands in 30 s used up the 256 files an app may have open.
 private final class RunState: @unchecked Sendable {
     private let lock = NSLock()
-    private let process: Process
+    private var process: Process?
     private var stdout = Data()
     private var stderr = Data()
     private var isRunning = false
@@ -101,7 +104,7 @@ private final class RunState: @unchecked Sendable {
     func started() {
         lock.withLock { isRunning = true }
         // Cancellation can arrive between `run()` and here.
-        if lock.withLock({ cancelled }) { process.terminate() }
+        if let process = lock.withLock({ cancelled ? process : nil }) { process.terminate() }
     }
 
     func appendStdout(_ data: Data) { lock.withLock { stdout.append(data) } }
@@ -110,13 +113,14 @@ private final class RunState: @unchecked Sendable {
     func terminate(timedOut: Bool) {
         let running = lock.withLock {
             if timedOut { self.timedOut = true } else { cancelled = true }
-            return isRunning
+            return isRunning ? process : nil
         }
-        if running, process.isRunning { process.terminate() }
+        if let running, running.isRunning { running.terminate() }
     }
 
     func result(exitCode: Int32, timeout: Duration) -> Result<ProcessOutput, Error> {
         lock.withLock {
+            process = nil
             if cancelled { return .failure(CancellationError()) }
             if timedOut { return .failure(GitError.timedOut(timeout)) }
             return .success(ProcessOutput(exitCode: exitCode, stdout: stdout, stderr: stderr))

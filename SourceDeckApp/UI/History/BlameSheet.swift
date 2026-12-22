@@ -25,6 +25,7 @@ struct BlameSheet: View {
                 Spacer(minLength: 0)
                 Button("Done") { dismiss() }
                     .keyboardShortcut(.defaultAction)
+                    .defaultButtonTint()
             }
             .padding(12)
             Divider()

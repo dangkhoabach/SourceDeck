@@ -13,8 +13,10 @@ import Testing
         let root = URL(fileURLWithPath: realpath(NSTemporaryDirectory(), nil).map { String(cString: $0) } ?? NSTemporaryDirectory())
         let url = root.appendingPathComponent("dkbsc-app-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        // git tidies its objects in the background after some commits, and a
+        // commit made at that moment can fail: one of the 205 was missing.
         for arguments in [["init", "-q", "-b", "main"], ["config", "user.name", "Test"], ["config", "user.email", "test@example.com"],
-                          ["config", "commit.gpgsign", "false"]] {
+                          ["config", "commit.gpgsign", "false"], ["config", "maintenance.auto", "false"]] {
             _ = try await git.run(arguments, in: url)
         }
         let database = try AppDatabase.inMemory()
@@ -37,7 +39,7 @@ import Testing
     @Test func historyPagesSearchesAndReachesTheEnd() async throws {
         let (model, url) = try await makeModel()
         defer { try? FileManager.default.removeItem(at: url) }
-        try await sh("for i in $(seq 1 205); do git commit -q --allow-empty -m \"commit $i\"; done", in: url)
+        try await sh("for i in $(seq 1 205); do git commit -q --allow-empty -m \"commit $i\" || exit 1; done", in: url)
         let history = model.history
 
         await history.reload()

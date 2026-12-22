@@ -36,6 +36,9 @@ struct DashboardView: View {
                 }
                 if !inSync.isEmpty { section("In sync") { rows(inSync) } }
             }
+            // Without cards nothing else fills the width, and the text over an
+            // empty list would wrap into a narrow column.
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 20)
             .padding(.top, 8)
             .padding(.bottom, 20)

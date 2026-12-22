@@ -5,6 +5,7 @@ import SwiftUI
 /// the right.
 struct WorkingCopyView: View {
     let model: RepositoryModel
+    @AppStorage(AppSettings.showsCommitPreviewKey) private var showsPreview = false
 
     /// Anything that changes what the diff shows.
     private struct DiffTrigger: Equatable {
@@ -16,8 +17,9 @@ struct WorkingCopyView: View {
     var body: some View {
         let workingCopy = model.workingCopy
         PaneSplit(size: 290...680, idealSize: 370, otherMinSize: 342) {
-            // The composer keeps its height; the file list takes the rest.
-            PaneSplit(.vertical, sizedPane: .second, size: 250...640, idealSize: 320, otherMinSize: 180) {
+            // The composer keeps its height, enough for the open preview; the
+            // file list takes the rest.
+            PaneSplit(.vertical, sizedPane: .second, size: (showsPreview ? 350 : 250)...640, idealSize: 320, otherMinSize: 180) {
                 ChangeListView(workingCopy: workingCopy).card()
             } second: {
                 CommitComposerView(composer: model.composer).card()

@@ -20,6 +20,19 @@ import Testing
         #expect(result.stderr.contains("not a git repository"))
     }
 
+    @Test func aFinishedCommandLetsGoOfItsPipesBeforeTheTimeout() async throws {
+        weak var finished: Process?
+        func run() async throws {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/true")
+            finished = process
+            _ = try await ProcessRunner.run(process, stdin: nil, timeout: .seconds(30))
+        }
+        try await run()
+        for _ in 0..<50 where finished != nil { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(finished == nil)
+    }
+
     @Test func stdinReachesGit() async throws {
         let result = try await git.run(["hash-object", "--stdin"], in: temp, stdin: Data("hello\n".utf8), readOnly: true)
         #expect(result.succeeded)

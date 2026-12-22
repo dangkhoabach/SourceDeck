@@ -40,6 +40,7 @@ struct SensitiveWarningSheet: View {
                     .foregroundStyle(Theme.red)
                 Button("Unstage These Files") { Task { await composer.unstageFindings() } }
                     .keyboardShortcut(.defaultAction)
+                    .defaultButtonTint()
             }
         }
         .padding(20)

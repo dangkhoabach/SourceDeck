@@ -95,6 +95,7 @@ struct CloneSheet: View {
                 }
                 Button("Clone", action: clone)
                     .keyboardShortcut(.defaultAction)
+                    .defaultButtonTint()
                     .disabled(cloning != nil || trimmedURL.isEmpty || !nameIsValid || destinationIsTaken)
             }
         }

@@ -37,6 +37,7 @@ struct ChangesSheet: View {
                 DiffOptionsControls(options: Bindable(model.workingCopy).diffOptions).controlSize(.small)
                 Button("Done") { dismiss() }
                     .keyboardShortcut(.defaultAction)
+                    .defaultButtonTint()
             }
             .padding(12)
             Divider()

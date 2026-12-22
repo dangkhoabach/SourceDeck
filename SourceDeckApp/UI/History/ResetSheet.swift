@@ -52,6 +52,7 @@ struct ResetSheet: View {
                     }
                 }
                 .keyboardShortcut(.defaultAction)
+                .defaultButtonTint()
             }
         }
         .padding(20)

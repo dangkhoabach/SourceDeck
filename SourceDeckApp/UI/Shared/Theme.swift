@@ -99,6 +99,12 @@ extension View {
     func sheetStyle() -> some View {
         environment(\.locale, AppLocale.current.locale).tint(Theme.accent)
     }
+
+    /// A sheet's default button: the system writes white on the tint, and in
+    /// dark mode white on `accent` can't be read.
+    func defaultButtonTint() -> some View {
+        tint(Theme.segment)
+    }
 }
 
 /// Dark on coral; the system's grey while the button is disabled.

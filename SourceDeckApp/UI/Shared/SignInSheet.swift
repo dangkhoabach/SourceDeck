@@ -52,6 +52,7 @@ struct SignInSheet: View {
                 if request.reason != .noHelper {
                     Button("Sign In", action: submit)
                         .keyboardShortcut(.defaultAction)
+                        .defaultButtonTint()
                         .disabled(!canSubmit)
                 }
             }

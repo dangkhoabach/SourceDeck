@@ -62,6 +62,7 @@ struct ScanFolderSheet: View {
                     }
                 }
                 .keyboardShortcut(.defaultAction)
+                .defaultButtonTint()
                 .disabled(chosen.isEmpty)
             }
         }
