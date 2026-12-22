@@ -13,6 +13,10 @@ struct ContentView: View {
                 MainWindowView(list: list)
             } else {
                 StartupStatusView(git: services.git, databaseError: services.database.failure)
+                    // The spinner is only as big as itself; the background
+                    // has to cover the whole window, title bar included.
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .toolbarBackground(.hidden, for: .windowToolbar)
             }
         }
         .background(Theme.window)
