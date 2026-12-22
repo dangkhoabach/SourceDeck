@@ -158,10 +158,12 @@ final class CommitComposer {
     /// repository goes off screen.
     private func scheduleSave() {
         saveTask?.cancel()
-        saveTask = Task {
+        // Weak: a repository taken off the list meanwhile is gone by then,
+        // and `model` with it.
+        saveTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(500))
             guard !Task.isCancelled else { return }
-            saveNow()
+            self?.saveNow()
         }
     }
 

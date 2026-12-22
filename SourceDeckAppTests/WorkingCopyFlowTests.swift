@@ -189,6 +189,19 @@ import Testing
         #expect(CommitComposer(model: model).draft.lines.first?.text == "Half written")
     }
 
+    /// Its half-second wait must not keep the composer past its repository.
+    @Test func aWaitingSaveEndsWithItsRepository() async throws {
+        weak var gone: CommitComposer?
+        do {
+            let (model, url, _) = try await makeModel()
+            defer { try? FileManager.default.removeItem(at: url) }
+            model.composer.draft.lines[0].text = "Half written"
+            gone = model.composer
+        }
+        #expect(gone == nil)
+        try await Task.sleep(for: .milliseconds(700))
+    }
+
     @Test func commitWaitsForAMessageAndStagedChanges() async throws {
         let (model, url, _) = try await makeModel()
         defer { try? FileManager.default.removeItem(at: url) }
