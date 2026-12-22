@@ -115,16 +115,24 @@ struct DiffHeader: View {
 
     private func row(isCompact: Bool) -> some View {
         HStack(spacing: 10) {
-            HStack(spacing: 10) {
-                if let path {
-                    FilePath(path: path).font(.system(size: 14)).textSelection(.enabled)
-                    if let counts { LineCountChips(counts: counts) }
-                }
+            // The folder goes under the name when one line would cut either.
+            ViewThatFits(in: .horizontal) {
+                file(isStacked: false)
+                file(isStacked: true)
             }
             // The same room asked for whatever the name, so the controls
             // keep their form from file to file.
             .frame(minWidth: 0, idealWidth: 160, maxWidth: .infinity, alignment: .leading)
             DiffOptionsControls(options: $options, isCompact: isCompact)
+        }
+    }
+
+    private func file(isStacked: Bool) -> some View {
+        HStack(spacing: 10) {
+            if let path {
+                FilePath(path: path, isStacked: isStacked).font(.system(size: 14)).textSelection(.enabled)
+                if let counts { LineCountChips(counts: counts) }
+            }
         }
     }
 }

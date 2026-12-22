@@ -312,10 +312,13 @@ struct FilePath: View {
     /// Before a rename or copy.
     var originalPath: String?
     var showsFolder = true
+    /// The folder under the name, not after it.
+    var isStacked = false
 
     var body: some View {
         let folder = (path as NSString).deletingLastPathComponent
-        HStack(spacing: 6) {
+        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 6))
+        layout {
             Text(verbatim: (path as NSString).lastPathComponent)
                 .fontWeight(.medium)
                 .foregroundStyle(Theme.text)
