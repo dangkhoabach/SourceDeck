@@ -195,8 +195,8 @@ parsers, patch building, commit message rules, GRDB storage). Both test
 suites run on throwaway repositories with the real git — nothing is mocked:
 
 ```bash
-cd SourceDeckCore && swift test                                        # 183 tests
-xcodebuild -project SourceDeck.xcodeproj -scheme SourceDeckApp test    # 37 tests
+cd SourceDeckCore && swift test                                        # 207 tests
+xcodebuild -project SourceDeck.xcodeproj -scheme SourceDeckApp test    # 52 tests
 ```
 
 The only third-party dependency is [GRDB](https://github.com/groue/GRDB.swift),
