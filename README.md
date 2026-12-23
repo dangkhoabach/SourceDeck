@@ -92,11 +92,16 @@ Three things set it apart from a general-purpose client:
   done, is left alone; where a file being edited would be overwritten, git
   refuses and nothing changes. A line above the cards then counts what was
   pulled, skipped and failed, with the names in each count's tooltip.
+- **Push All** first lists the commits each repository is ready to send (the
+  newest ten, and how many more), then pushes the repositories left ticked. One
+  that got another commit while the list was open is skipped. Left alone, and
+  named under the list: a repository with commits to pull or something half
+  done, and a branch that isn't on `origin` under its own name.
 - **Sign In** when an HTTPS remote wants an account: push, pull, fetch or
   clone asks for a username and a password or access token, hands them to
   git's credential helper (the Keychain), and runs again. A wrong password is
-  asked for again; Fetch All, Pull All and the automatic fetch never ask, and
-  one sign-in fetches the other repositories waiting on the same host.
+  asked for again; Fetch All, Pull All, Push All and the automatic fetch never
+  ask, and one sign-in fetches the other repositories waiting on the same host.
   **Settings › Accounts** lists the HTTPS hosts of your repositories, who is
   signed in to each, with Sign In and Sign Out.
 - English and Vietnamese, light and dark.
@@ -130,7 +135,7 @@ Terminal and the installed editors.
 |---|---|
 | ⌘0 · ⌘1 · ⌘2 · ⌘3 | Dashboard · Working Copy · History · Branches |
 | ⌘R | Refresh |
-| ⇧⌘F · ⇧⌘L · ⇧⌘P | Fetch · Pull · Push; on the Dashboard, ⇧⌘F and ⇧⌘L are Fetch All and Pull All |
+| ⇧⌘F · ⇧⌘L · ⇧⌘P | Fetch · Pull · Push; on the Dashboard, Fetch All · Pull All · Push All |
 | ⌘⏎ · ⇧⌘⏎ | Commit · Commit and push |
 | Space | Stage or unstage the selected files |
 | ⌘⌫ | Discard the selected files (asks first) |
@@ -196,7 +201,7 @@ suites run on throwaway repositories with the real git — nothing is mocked:
 
 ```bash
 cd SourceDeckCore && swift test                                        # 207 tests
-xcodebuild -project SourceDeck.xcodeproj -scheme SourceDeckApp test    # 52 tests
+xcodebuild -project SourceDeck.xcodeproj -scheme SourceDeckApp test    # 54 tests
 ```
 
 The only third-party dependency is [GRDB](https://github.com/groue/GRDB.swift),

@@ -353,6 +353,16 @@
         }
       }
     },
+    "A skipped repository changed after its commits were shown. A failed one says why on its card." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository bị bỏ qua là do đã thay đổi sau khi bạn xem commit của nó. Repository lỗi có ghi lý do trên thẻ của nó."
+          }
+        }
+      }
+    },
     "A skipped repository has commits of its own or something half done. A failed one says why on its card." : {
       "localizations" : {
         "vi" : {
@@ -1559,6 +1569,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đóng"
+          }
+        }
+      }
+    },
+    "Look at the commits every repository is ready to send, then push them (⇧⌘P)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xem các commit mà mỗi repository sẵn sàng gửi đi, rồi push (⇧⌘P)"
+          }
+        }
+      }
+    },
+    "Not listed: %@. To push from their own page: they have commits to pull, something half done, or a branch that isn't on origin under its name." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có trong danh sách: %@. Hãy push từ trang của từng repository: chúng có commit cần pull, có việc đang dở, hoặc branch chưa có trên origin với đúng tên đó."
+          }
+        }
+      }
+    },
+    "Older commits: %lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit cũ hơn: %lld"
+          }
+        }
+      }
+    },
+    "Push %lld repos" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push %lld repo"
+          }
+        }
+      }
+    },
+    "Push 1 repo" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push 1 repo"
+          }
+        }
+      }
+    },
+    "Push All" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push tất cả"
+          }
+        }
+      }
+    },
+    "Pushed: %lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã push: %lld"
           }
         }
       }
@@ -4701,6 +4781,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Không có repository ở địa chỉ này, hoặc tài khoản của bạn không có quyền xem. Kiểm tra lại URL và quyền truy cập."
+          }
+        }
+      }
+    },
+    "These commits go to origin. Once there, the app can't take them back." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các commit này sẽ lên origin. Khi đã lên đó, app không rút lại được."
           }
         }
       }

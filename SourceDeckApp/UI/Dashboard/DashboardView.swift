@@ -3,19 +3,20 @@ import SwiftUI
 
 /// Every repository on one screen, by what is left to do: those that need
 /// the user, those one step from done, and the rest. One button each to
-/// fetch and to pull them all.
+/// fetch, pull and push them all.
 struct DashboardView: View {
     let list: RepositoryList
     @Binding var showsLog: Bool
     @State private var search = ""
     @State private var aborting: RepositoryModel?
+    @State private var showsPushSheet = false
 
     var body: some View {
         let needsYou = matching(.needsYou), ready = matching(.readyToSync), inSync = matching(.inSync)
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                if let summary = list.pullAllSummary, !list.isPullingAll {
-                    PullAllBanner(summary: summary) { list.dismissPullAllSummary() }
+                if let summary = list.syncSummary, !list.isPullingAll, !list.isPushingAll {
+                    SyncBanner(summary: summary) { list.dismissSyncSummary() }
                 }
                 if !list.models.isEmpty {
                     ViewThatFits(in: .horizontal) {
@@ -83,12 +84,17 @@ struct DashboardView: View {
                     }
                 }
                 .keyboardShortcut("f", modifiers: [.command, .shift])
-                .disabled(list.isFetchingAll || list.isPullingAll || list.models.isEmpty)
+                .disabled(list.isSyncingAll || list.models.isEmpty)
                 .help("Fetch every repository from its remote (⇧⌘F)")
+                if mainOperation != .pull { syncButton(.pull) }
+                if mainOperation != .push { syncButton(.push) }
                 LogButton(showsLog: $showsLog)
             }
-            ToolbarItem(placement: .primaryAction) { pullAllButton }
+            if let mainOperation {
+                ToolbarItem(placement: .primaryAction) { syncButton(mainOperation, isMain: true).primaryButton() }
+            }
         }
+        .sheet(isPresented: $showsPushSheet) { PushAllSheet(list: list).sheetStyle() }
         .remoteDialogs(for: list.models.first { $0.pendingPublish != nil || $0.pendingSignIn != nil })
         .abortConfirmation(isPresented: Binding(get: { aborting != nil }, set: { if !$0 { aborting = nil } }), of: aborting)
     }
@@ -163,36 +169,46 @@ struct DashboardView: View {
         AvatarMenuItems(list: list, model: model)
     }
 
-    /// The Dashboard's main button while a pull would bring something:
-    /// "Pull 2 repos". Without anything to pull, a plain icon.
-    @ViewBuilder
-    private var pullAllButton: some View {
-        let count = list.pullableCount
-        let button = Button {
-            Task { await list.pullAll() }
+    private enum SyncOperation { case pull, push }
+
+    /// The one main button: the pulls first, as in a repository. The other
+    /// is an icon beside Fetch All.
+    private var mainOperation: SyncOperation? {
+        list.pullableCount > 0 ? .pull : list.pushable.isEmpty ? nil : .push
+    }
+
+    /// "Pull 2 repos" as the main button, a plain icon otherwise.
+    private func syncButton(_ operation: SyncOperation, isMain: Bool = false) -> some View {
+        let count = operation == .pull ? list.pullableCount : list.pushable.count
+        let (title, icon, key, help): (Text, String, KeyEquivalent, LocalizedStringKey) = switch operation {
+        case .pull:
+            (!isMain ? Text("Pull All") : count == 1 ? Text("Pull 1 repo") : Text("Pull \(count) repos"), "arrow.down.to.line", "l",
+             "Fast-forward every repository that is only behind its remote (⇧⌘L)")
+        case .push:
+            (!isMain ? Text("Push All") : count == 1 ? Text("Push 1 repo") : Text("Push \(count) repos"), "arrow.up.circle", "p",
+             "Look at the commits every repository is ready to send, then push them (⇧⌘P)")
+        }
+        return Button {
+            if operation == .pull { Task { await list.pullAll() } } else { showsPushSheet = true }
         } label: {
-            if list.isPullingAll {
+            if operation == .pull ? list.isPullingAll : list.isPushingAll {
                 ProgressView().controlSize(.small)
-            } else if count > 0 {
-                PrimaryLabel {
-                    Label { count == 1 ? Text("Pull 1 repo") : Text("Pull \(count) repos") } icon: { Image(systemName: "arrow.down.to.line") }
-                        .labelStyle(.titleAndIcon)
-                }
+            } else if isMain {
+                PrimaryLabel { Label { title } icon: { Image(systemName: icon) }.labelStyle(.titleAndIcon) }
             } else {
-                Label("Pull All", systemImage: "arrow.down.to.line")
+                Label { title } icon: { Image(systemName: icon) }
             }
         }
-        .keyboardShortcut("l", modifiers: [.command, .shift])
-        .disabled(list.isPullingAll || list.isFetchingAll || count == 0)
-        .help("Fast-forward every repository that is only behind its remote (⇧⌘L)")
-        if count > 0 { button.primaryButton() } else { button }
+        .keyboardShortcut(key, modifiers: [.command, .shift])
+        .disabled(list.isSyncingAll || count == 0)
+        .help(help)
     }
 }
 
-/// What the last Pull All did, until dismissed; each count's tooltip names
-/// its repositories.
-struct PullAllBanner: View {
-    let summary: RepositoryList.PullAllSummary
+/// What the last Pull All or Push All did, until dismissed; each count's
+/// tooltip names its repositories.
+struct SyncBanner: View {
+    let summary: RepositoryList.SyncSummary
     let dismiss: () -> Void
 
     var body: some View {
@@ -202,14 +218,19 @@ struct PullAllBanner: View {
                 .foregroundStyle(incomplete ? Theme.amber : Theme.green)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 12) {
-                    count("Pulled: \(summary.pulled.count)", of: summary.pulled)
+                    count(summary.operation == .pull ? "Pulled: \(summary.done.count)" : "Pushed: \(summary.done.count)", of: summary.done)
                     count("Skipped: \(summary.skipped.count)", of: summary.skipped)
                     count("Failed: \(summary.failed.count)", of: summary.failed)
                 }
                 .fontWeight(.medium)
                 if incomplete {
-                    Text("A skipped repository has commits of its own or something half done. A failed one says why on its card.")
-                        .font(.callout).foregroundStyle(.secondary)
+                    Group {
+                        switch summary.operation {
+                        case .pull: Text("A skipped repository has commits of its own or something half done. A failed one says why on its card.")
+                        case .push: Text("A skipped repository changed after its commits were shown. A failed one says why on its card.")
+                        }
+                    }
+                    .font(.callout).foregroundStyle(.secondary)
                 }
             }
             Spacer(minLength: 0)

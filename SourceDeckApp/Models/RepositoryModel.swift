@@ -199,8 +199,8 @@ final class RepositoryModel: Identifiable {
     ///   - setUpstream: for a push, the branch to publish when it has no
     ///     upstream yet.
     ///   - interactive: the user asked for it, so a missing account opens
-    ///     the Sign In sheet. Fetch All, Pull All and the automatic fetch
-    ///     only leave the banner, with its "Sign In…".
+    ///     the Sign In sheet. Fetch All, Pull All, Push All and the
+    ///     automatic fetch only leave the banner, with its "Sign In…".
     ///   - pullMode: for a pull, the one chosen in Settings unless Pull All
     ///     asks for fast-forward only.
     /// - Returns: whether it ran and succeeded, before any sign-in; false
@@ -245,11 +245,30 @@ final class RepositoryModel: Identifiable {
     }
 
     /// What Pull All takes: a branch that only has to catch up with its
-    /// upstream, with nothing half done and no remote operation running.
+    /// upstream, with nothing half done.
     var canFastForward: Bool {
-        guard let status, runningOperation == nil else { return false }
+        guard let status else { return false }
         return status.head.upstream != nil && status.head.behind > 0 && status.head.ahead == 0
             && status.state == .normal && !status.hasConflicts
+    }
+
+    /// What Push All takes: commits the upstream doesn't have, and none it
+    /// has that are missing here, with nothing half done. A push goes to the
+    /// branch of the same name on origin, so one that follows another branch
+    /// is left out.
+    var canPush: Bool {
+        guard let status, let branch = status.head.branch else { return false }
+        return status.head.upstream == "origin/\(branch)" && status.head.ahead > 0 && status.head.behind == 0
+            && status.state == .normal && !status.hasConflicts
+    }
+
+    /// Its status read anew, once no remote operation runs on it: most often
+    /// the automatic fetch, which may also start during the read.
+    func settle() async {
+        repeat {
+            while runningOperation != nil || isRefreshing, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
+            await refresh()
+        } while runningOperation != nil && !Task.isCancelled
     }
 
     /// How old a fetch can be before the repository on screen fetches again.

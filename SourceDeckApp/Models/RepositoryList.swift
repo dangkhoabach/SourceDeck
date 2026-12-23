@@ -12,15 +12,30 @@ final class RepositoryList {
         case repository(String)
     }
 
-    /// The repositories that were behind their remote, by name. Each one's
-    /// card says why it was skipped or failed.
-    struct PullAllSummary: Equatable {
-        var pulled: [String] = []
-        /// Not only behind: commits of its own, something half done, or
-        /// another remote operation running.
+    /// What Pull All or Push All did, by repository name. The card of one
+    /// that failed says why.
+    struct SyncSummary: Equatable {
+        enum Operation { case pull, push }
+
+        let operation: Operation
+        var done: [String] = []
+        /// Pull: not only behind (commits of its own, something half done, or
+        /// another remote operation running). Push: no longer what the user
+        /// looked at.
         var skipped: [String] = []
         /// git refused, or the remote couldn't be reached.
         var failed: [String] = []
+    }
+
+    /// A repository Push All would push, with what it would send.
+    struct PushCandidate: Identifiable {
+        let model: RepositoryModel
+        /// The newest ones, HEAD first; never empty.
+        let commits: [Commit]
+        /// How many more there are.
+        let olderCount: Int
+
+        var id: String { model.id }
     }
 
     private(set) var models: [RepositoryModel] = []
@@ -33,8 +48,11 @@ final class RepositoryList {
     }
     private(set) var isFetchingAll = false
     private(set) var isPullingAll = false
-    /// What the last Pull All did, filled as each repository finishes.
-    private(set) var pullAllSummary: PullAllSummary?
+    private(set) var isPushingAll = false
+    var isSyncingAll: Bool { isFetchingAll || isPullingAll || isPushingAll }
+    /// What the last Pull All or Push All did, filled as each repository
+    /// finishes.
+    private(set) var syncSummary: SyncSummary?
     /// Folder names that were added but aren't git repositories.
     var rejectedFolders: [String] = []
     var isScanSheetPresented = false
@@ -259,22 +277,65 @@ final class RepositoryList {
         isPullingAll = true
         defer { isPullingAll = false }
         let behind = models.filter { ($0.status?.head.behind ?? 0) > 0 }
-        pullAllSummary = behind.isEmpty ? nil : PullAllSummary()
+        syncSummary = behind.isEmpty ? nil : SyncSummary(operation: .pull)
         await forEachModel(in: behind) { model in
             let name = model.record.name
             // Read at its turn: it may have changed while it waited.
-            if !model.canFastForward {
-                self.pullAllSummary?.skipped.append(name)
+            if model.runningOperation != nil || !model.canFastForward {
+                self.syncSummary?.skipped.append(name)
             } else if await model.run(.pull, interactive: false, pullMode: .fastForwardOnly) {
-                self.pullAllSummary?.pulled.append(name)
+                self.syncSummary?.done.append(name)
             } else {
-                self.pullAllSummary?.failed.append(name)
+                self.syncSummary?.failed.append(name)
             }
         }
     }
 
-    func dismissPullAllSummary() {
-        pullAllSummary = nil
+    /// The repositories Push All would offer now.
+    var pushable: [RepositoryModel] { models.filter(\.canPush) }
+
+    /// Those with something to push that Push All leaves alone.
+    var pushedOneByOne: [RepositoryModel] {
+        models.filter { !$0.canPush && (($0.status?.head.ahead ?? 0) > 0 || $0.nextSteps.contains(.publish)) }
+    }
+
+    /// What Push All would send, to look at first. A repository whose
+    /// commits can't be read is left out.
+    func pushCandidates(commitLimit: Int = 10) async -> [PushCandidate] {
+        var candidates: [PushCandidate] = []
+        for model in pushable {
+            guard let ahead = model.status?.head.ahead,
+                  let commits = try? await model.repository.log(revision: "@{upstream}..HEAD", limit: commitLimit),
+                  !commits.isEmpty else { continue }
+            candidates.append(PushCandidate(model: model, commits: commits, olderCount: max(ahead - commits.count, 0)))
+        }
+        return candidates
+    }
+
+    /// Pushes the repositories the user looked at and kept. One that has
+    /// changed since is skipped: nothing goes out that wasn't shown. Never
+    /// opens the Sign In sheet, like Fetch All.
+    func pushAll(_ candidates: [PushCandidate]) async {
+        guard !isPushingAll, !candidates.isEmpty else { return }
+        isPushingAll = true
+        defer { isPushingAll = false }
+        syncSummary = SyncSummary(operation: .push)
+        let shown = Dictionary(uniqueKeysWithValues: candidates.map { ($0.id, $0.commits[0].oid) })
+        await forEachModel(in: candidates.map(\.model)) { model in
+            let name = model.record.name
+            await model.settle()
+            if !model.canPush || model.status?.head.oid != shown[model.id] {
+                self.syncSummary?.skipped.append(name)
+            } else if await model.run(.push, interactive: false) {
+                self.syncSummary?.done.append(name)
+            } else {
+                self.syncSummary?.failed.append(name)
+            }
+        }
+    }
+
+    func dismissSyncSummary() {
+        syncSummary = nil
     }
 
     /// Once an account for `host` is saved, the other repositories that

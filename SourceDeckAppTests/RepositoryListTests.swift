@@ -212,8 +212,8 @@ import Testing
         await list.pullAll()
         UserDefaults.standard.set(pullMode, forKey: AppSettings.pullModeKey)
 
-        let summary = try #require(list.pullAllSummary)
-        #expect(summary.pulled.sorted() == ["apart", "ff"] && summary.skipped == ["diverged"] && summary.failed == ["same"])
+        let summary = try #require(list.syncSummary)
+        #expect(summary.operation == .pull && summary.done.sorted() == ["apart", "ff"] && summary.skipped == ["diverged"] && summary.failed == ["same"])
         #expect(!list.isPullingAll)
         #expect(list.log.entries.filter { $0.command == "git pull" }.map(\.repository).sorted() == ["apart", "ff", "same"])
 
@@ -229,6 +229,70 @@ import Testing
         #expect(diverged.operationError == nil)
         // "same" can still be tried once its file is committed or put back.
         #expect(list.pullableCount == 1)
+    }
+
+    /// Each repository has its own remote, one commit behind what is here.
+    @Test func pushAllSendsOnlyTheCommitsThatWereShown() async throws {
+        let parent = try await makeFolder(repository: false)
+        defer { try? FileManager.default.removeItem(at: parent) }
+        let git = "git -c user.name=Test -c user.email=test@example.com -c commit.gpgsign=false"
+        let names = ["ready", "edited", "moved", "stale", "diverged", "other", "unpublished", "merging", "current"]
+        sh("""
+            cd '\(parent.path)' && for name in \(names.joined(separator: " ")); do \
+            git init -q --bare -b main $name.git && git clone -q $name.git $name 2>/dev/null && cd $name && echo one > a.txt && git add . \
+            && \(git) commit -q -m one && git push -q -u origin main && cd .. || exit 1; done
+            for name in stale diverged; do git clone -q $name.git theirs && (cd theirs && \(git) commit -q --allow-empty -m theirs && git push -q) \
+            && rm -rf theirs || exit 1; done
+            (cd diverged && git fetch -q) && (cd other && git switch -q -c feature --track origin/main) && (cd unpublished && git switch -q -c feature)
+            for name in ready edited moved stale diverged other unpublished merging; do (cd $name && \(git) commit -q --allow-empty -m mine) || exit 1; done
+            (cd ready && \(git) commit -q --allow-empty -m 'mine too') && echo mine > edited/a.txt
+            cd merging && git switch -q -c side HEAD~1 && echo side > b.txt && git add . && \(git) commit -q -m side && git switch -q main \
+            && \(git) merge -q --no-commit --no-ff side
+            """)
+        let list = RepositoryList(database: try AppDatabase.inMemory(), git: self.git)
+        await list.add(names.map { parent.appendingPathComponent($0) }, select: false)
+        try await waitForModels(list, count: names.count)
+        for _ in 0..<200 where list.models.contains(where: { $0.status == nil || $0.isRefreshing }) {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        func model(_ name: String) throws -> RepositoryModel { try #require(list.models.first { $0.record.name == name }) }
+
+        #expect(list.pushable.map(\.record.name) == ["ready", "edited", "moved", "stale"])
+        #expect(list.pushedOneByOne.map(\.record.name) == ["diverged", "other", "unpublished", "merging"])
+        let newest = try #require(await list.pushCandidates(commitLimit: 1).first)
+        #expect(newest.commits.map(\.message) == ["mine too"] && newest.olderCount == 1)
+        let candidates = await list.pushCandidates()
+        #expect(candidates.map { $0.commits.map(\.message) } == [["mine too", "mine"], ["mine"], ["mine"], ["mine"]])
+        #expect(candidates.allSatisfy { $0.olderCount == 0 })
+
+        // Committed while the list was on screen: not what the user saw.
+        sh("cd '\(parent.path)/moved' && \(git) commit -q --allow-empty -m unseen")
+        // A fetch running on one is waited for, not taken for a change, and
+        // so is one that starts once the push has.
+        let edited = try model("edited"), ready = try model("ready")
+        async let running = edited.run(.fetch, interactive: false)
+        while edited.runningOperation == nil { await Task.yield() }
+        async let starting = ready.run(.fetch, interactive: false)
+        await list.pushAll(candidates)
+        _ = await (running, starting)
+
+        let summary = try #require(list.syncSummary)
+        #expect(summary.operation == .push && summary.done.sorted() == ["edited", "ready"])
+        #expect(summary.skipped == ["moved"] && summary.failed == ["stale"] && !list.isPushingAll)
+        #expect((try model("stale").operationError as? GitCommandError)?.kind == .nonFastForward)
+        #expect(list.log.entries.filter { $0.command == "git push" }.map(\.repository).sorted() == ["edited", "ready", "stale"])
+        // Every commit of every branch each remote has now, newest first.
+        var remotes: [String: String] = [:]
+        for name in names {
+            remotes[name] = try await self.git.run(["log", "--all", "--topo-order", "--format=%s"], in: parent.appendingPathComponent("\(name).git"))
+                .stdoutText.split(separator: "\n").joined(separator: ", ")
+        }
+        #expect(remotes == [
+            "ready": "mine too, mine, one", "edited": "mine, one", "moved": "one", "stale": "theirs, one", "diverged": "theirs, one",
+            "other": "one", "unpublished": "one", "merging": "one", "current": "one",
+        ])
+        #expect(try String(contentsOf: parent.appendingPathComponent("edited/a.txt"), encoding: .utf8) == "mine\n")
+        #expect(try model("ready").status?.head.ahead == 0)
     }
 
     @Test func aCommitMadeOutsideShowsInARepositoryNotOnScreen() async throws {

@@ -122,7 +122,7 @@ private struct MenuBarPanelContent: View {
             }
             .glassButton()
             .fixedSize()
-            .disabled(list.isFetchingAll || list.isPullingAll)
+            .disabled(list.isSyncingAll)
             let pullable = list.pullableCount
             if let model = models.first(where: { model in model.nextSteps.contains { if case .commit = $0 { true } else { false } } }) {
                 Button {
@@ -140,7 +140,7 @@ private struct MenuBarPanelContent: View {
                     PrimaryLabel { (pullable == 1 ? Text("Pull 1 repo") : Text("Pull \(pullable) repos")).frame(maxWidth: .infinity) }
                 }
                 .primaryButton()
-                .disabled(list.isFetchingAll || list.isPullingAll)
+                .disabled(list.isSyncingAll)
             }
         }
         .buttonBorderShape(.capsule)
