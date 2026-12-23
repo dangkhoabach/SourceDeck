@@ -68,7 +68,9 @@ final class HistoryModel {
     /// The file as each commit of `filePath`'s history changed it: its name then.
     @ObservationIgnored private var fileChanges: [String: CommitFileChange] = [:]
     @ObservationIgnored private var generation = 0
-    @ObservationIgnored private var loadedQuery: Query?
+    /// What `commits` were read for; nil until the first read, and once
+    /// another branch's or file's are asked for.
+    private var loadedQuery: Query?
 
     static let pageSize = 200
 
@@ -84,6 +86,14 @@ final class HistoryModel {
         self.model = model
     }
 
+    private var query: Query {
+        Query(search: search.trimmingCharacters(in: .whitespaces), scope: scope, file: filePath, revision: revision)
+    }
+
+    /// Nothing to show, and what is asked for isn't read yet: an empty list
+    /// means nothing until then, not none.
+    var isLoadingList: Bool { commits.isEmpty && loadedQuery != query }
+
     var selectedCommit: Commit? {
         commits.first { $0.oid == selection }
     }
@@ -91,11 +101,12 @@ final class HistoryModel {
     /// The first page again, as many commits as were shown (after a commit,
     /// a fetch or a new search). A new search waits for typing to pause.
     func reload() async {
-        let query = Query(search: search.trimmingCharacters(in: .whitespaces), scope: scope, file: filePath, revision: revision)
+        let query = query
         // Another branch or file: the old list would pass for it meanwhile.
         if let loadedQuery, loadedQuery.file != query.file || loadedQuery.revision != query.revision {
             commits = []
             reachedEnd = false
+            self.loadedQuery = nil
         }
         if let loadedQuery, loadedQuery.search != query.search {
             try? await Task.sleep(for: .milliseconds(300))

@@ -67,6 +67,8 @@ struct RepositoryInfoLine: View {
                 let slices = LanguageSlice.slices(of: languages)
                 LanguageBar(slices: slices, height: 6).frame(width: 140)
                 LanguageLegend(slices: slices)
+            } else if model.isReadingLanguages {
+                SkeletonBlock(width: 140, height: 6).skeleton()
             }
             Spacer(minLength: 0)
             if let head = model.status?.head, let upstream = head.upstream {

@@ -56,7 +56,7 @@ struct BlameSheet: View {
             }
             .font(.system(.callout, design: .monospaced))
         } else {
-            SkeletonCode(lines: 24, gutter: 120)
+            SkeletonCode(lines: 24, gutter: 312)
         }
     }
 

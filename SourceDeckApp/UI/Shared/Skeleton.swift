@@ -5,8 +5,8 @@ import SwiftUI
 /// user started (fetch, commit, clone) keeps its spinner.
 ///
 /// The blocks come in after a short wait, so a read that finishes quickly
-/// (a status takes ~25 ms) never flashes them, and shimmer once for the
-/// whole group, unless Reduce Motion is on.
+/// (a status takes ~25 ms) never flashes them, and one fading band crosses
+/// the whole group, unless Reduce Motion is on.
 struct SkeletonBlock: View {
     /// nil fills the width offered.
     var width: CGFloat?
@@ -35,24 +35,38 @@ extension View {
 private struct SkeletonGroup: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
-    @State private var phase: CGFloat = 0
 
     /// Long enough for a quick read to finish first.
     static let delay = Duration.milliseconds(150)
+    /// Seconds the band takes to cross.
+    static let sweep = 1.4
 
     func body(content: Content) -> some View {
         content
-            .overlay {
-                if !reduceMotion {
-                    GeometryReader { proxy in
-                        let width = proxy.size.width
-                        LinearGradient(colors: [.clear, .white.opacity(0.18), .clear], startPoint: .leading, endPoint: .trailing)
-                            .frame(width: width * 0.5)
-                            .offset(x: -width * 0.5 + phase * width * 1.5)
-                    }
-                    .mask(content)
-                    .onAppear {
-                        withAnimation(.linear(duration: 1.4).repeatForever(autoreverses: false)) { phase = 1 }
+            // A band where the blocks fade towards what is behind them crosses
+            // the group. It shows on a light and on a dark background alike; a
+            // white highlight over the blocks was lost on a light one.
+            .mask {
+                if reduceMotion {
+                    Rectangle()
+                } else {
+                    // By the clock, not an animation: a change of width or a
+                    // row of a list can't stop it, and every group on a page
+                    // moves together. Thirty steps a second are enough.
+                    TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+                        let phase = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Self.sweep) / Self.sweep
+                        GeometryReader { proxy in
+                            let width = proxy.size.width
+                            LinearGradient(stops: [
+                                .init(color: .black, location: 0),
+                                .init(color: .black, location: 0.4),
+                                .init(color: .black.opacity(0.45), location: 0.5),
+                                .init(color: .black, location: 0.6),
+                                .init(color: .black, location: 1),
+                            ], startPoint: .leading, endPoint: .trailing)
+                                .frame(width: width * 2.5)
+                                .offset(x: (phase - 1) * width * 1.5)
+                        }
                     }
                 }
             }
@@ -96,7 +110,9 @@ struct SkeletonRows: View {
         }
         .padding(.horizontal, fills ? 14 : 0)
         .padding(.vertical, fills ? 10 : 4)
-        .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
+        // Cut at the end of a short pane, not run over what is around it.
+        .frame(maxWidth: .infinity, minHeight: fills ? 0 : nil, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
+        .clipped()
         .skeleton()
     }
 }
@@ -119,7 +135,8 @@ struct SkeletonCode: View {
             }
         }
         .padding(12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
+        .clipped()
         .skeleton()
     }
 }

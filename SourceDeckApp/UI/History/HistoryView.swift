@@ -214,9 +214,9 @@ struct HistoryView: View {
         .overlay {
             if let error = history.loadError {
                 GitErrorBanner(error: error).padding(12).frame(maxHeight: .infinity, alignment: .top)
-            } else if history.commits.isEmpty, history.isLoading {
+            } else if history.isLoadingList {
                 SkeletonRows(count: 12, icon: 52, secondLine: true)
-            } else if history.commits.isEmpty, !history.isLoading {
+            } else if history.commits.isEmpty {
                 if history.filePath != nil {
                     ContentUnavailableView("No commits changed this file", systemImage: "clock",
                                            description: Text("It isn't in the history of this branch yet."))

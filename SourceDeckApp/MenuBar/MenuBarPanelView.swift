@@ -85,6 +85,8 @@ private struct MenuBarPanelContent: View {
                 Group {
                     if models.count > listed.count {
                         Text("And \(rest.count) more")
+                    } else if rest.contains(where: { $0.attention == nil }) {
+                        Text("Reading the repositories…")
                     } else if rest.count == 1 {
                         Text("\(rest[0].record.name) has nothing to do.")
                     } else if rest.count == 2 {

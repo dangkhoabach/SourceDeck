@@ -63,6 +63,7 @@ final class RepositoryModel: Identifiable {
     /// The languages of the files at HEAD, as GitHub counts them; nil until
     /// first read. Read again only when HEAD moves.
     private(set) var languages: [LanguageShare]?
+    var isReadingLanguages: Bool { status != nil && languages == nil }
     /// Counts finished refreshes, so a diff on screen reloads even when the
     /// status reads the same (a file edited again stays "M").
     private(set) var refreshCount = 0
@@ -147,13 +148,13 @@ final class RepositoryModel: Identifiable {
     }
 
     /// In the background, at most one at a time (0.1 to 0.6 s on the
-    /// author's repositories). A failed read keeps the last languages until
-    /// HEAD moves again.
+    /// author's repositories). A failed read keeps the last languages, or
+    /// shows none, until HEAD moves again.
     private func updateLanguages() {
         guard let head = status?.head, languagesTask == nil, languagesHead != (head.oid ?? "") else { return }
         languagesHead = head.oid ?? ""
         languagesTask = Task {
-            if let shares = try? await repository.languageStats() { languages = shares }
+            languages = (try? await repository.languageStats()) ?? languages ?? []
             languagesTask = nil
             // HEAD may have moved while it was read.
             updateLanguages()

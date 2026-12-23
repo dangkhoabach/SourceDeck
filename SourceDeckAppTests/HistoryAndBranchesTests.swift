@@ -332,7 +332,9 @@ import Testing
         await model.branches.load()
         #expect(model.branches.hasLoaded)
 
+        #expect(history.isLoadingList)
         await history.reload()
+        #expect(!history.isLoadingList)
         history.selection = history.commits[0].oid
         #expect(history.isLoadingFiles)
         await history.loadFiles()
@@ -346,9 +348,26 @@ import Testing
         history.revision = .branch("other")
         let reading = Task { await history.reload() }
         await Task.yield()
-        #expect(history.commits.isEmpty && history.isLoading)
+        #expect(history.isLoadingList)
         await reading.value
         #expect(history.commits.map(\.message) == ["one"])
+
+        // No results are said of a search that ran, not of the next one
+        // while it waits for typing to pause.
+        history.search = "nothing"
+        await history.reload()
+        #expect(history.commits.isEmpty && !history.isLoadingList)
+        history.search = "one"
+        #expect(history.isLoadingList)
+        // Nor of a file whose history isn't read yet, with a search to clear.
+        history.showHistory(of: "b.txt")
+        history.search = ""
+        let readingFile = Task { await history.reload() }
+        await Task.yield()
+        #expect(history.isLoadingList)
+        await readingFile.value
+        #expect(!history.isLoadingList)
+        history.showAllHistory()
 
         let workingCopy = model.workingCopy
         workingCopy.selection = [.init(area: .unstaged, path: "a.txt")]

@@ -132,20 +132,32 @@ struct RepositoryView: View {
         return nil
     }
 
-    /// The first status read, shaped like the tab it opens on: a list, and
-    /// the diff beside it for Working Copy and History.
+    /// The first status read, in the cards of the tab it opens on. Nothing
+    /// is selected yet, so only the list has rows on their way.
     private struct RepositorySkeleton: View {
         let tab: RepositoryModel.Tab
 
         var body: some View {
-            HStack(spacing: 0) {
-                SkeletonRows(count: 10, icon: tab == .history ? 52 : 14, secondLine: tab == .history)
-                    .frame(width: tab == .branches ? nil : 420)
-                if tab != .branches {
-                    Divider()
-                    SkeletonCode()
+            HStack(spacing: 12) {
+                switch tab {
+                case .workingCopy:
+                    VStack(spacing: 12) {
+                        // Under the filter field.
+                        SkeletonRows(count: 8).padding(.top, 44).card()
+                        Color.clear.frame(height: 320).card()
+                    }
+                    .frame(width: 370)
+                    Color.clear.card()
+                case .history:
+                    // Under the search field.
+                    SkeletonRows(count: 12, icon: 52, secondLine: true).padding(.top, 36)
+                    Color.clear.frame(width: 440).card()
+                case .branches:
+                    // Under the buttons.
+                    SkeletonRows(count: 6).padding(.top, 52).card()
                 }
             }
+            .padding([.horizontal, .bottom], 12)
         }
     }
 

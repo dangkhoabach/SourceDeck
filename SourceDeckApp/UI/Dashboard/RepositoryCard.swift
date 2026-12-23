@@ -22,6 +22,9 @@ struct RepositoryCard: View {
             StepButtons(list: list, model: model, isUrgent: isUrgent, abort: abort)
             if let languages = model.languages, !languages.isEmpty {
                 LanguageBar(slices: LanguageSlice.slices(of: languages), height: 4)
+            } else if model.isReadingLanguages {
+                // Its height too, so the cards don't grow when it comes.
+                SkeletonBlock(height: 4).skeleton()
             }
         }
         .padding(.horizontal, 16)
@@ -152,7 +155,7 @@ struct InSyncRow: View {
                 Image(systemName: "checkmark").foregroundStyle(Theme.green).fontWeight(.semibold)
                     .accessibilityLabel(Text("In sync"))
             } else {
-                ProgressView().controlSize(.small)
+                SkeletonBlock(width: 13, height: 13).skeleton()
             }
             HStack(spacing: 8) {
                 RepositoryAvatar(model: model, size: 20)
@@ -168,11 +171,18 @@ struct InSyncRow: View {
                 }
             }
             .frame(width: 120, alignment: .leading)
-            Text(model.lastCommit?.title ?? "")
-                .foregroundStyle(Theme.mutedText)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            Group {
+                if model.status != nil {
+                    Text(model.lastCommit?.title ?? "").foregroundStyle(Theme.mutedText)
+                } else {
+                    SkeletonBlock(width: 240, height: 8).skeleton()
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if let languages = model.languages, !languages.isEmpty {
                 LanguageBar(slices: LanguageSlice.slices(of: languages), height: 4).frame(width: 56)
+            } else if model.isReadingLanguages {
+                SkeletonBlock(width: 56, height: 4).skeleton()
             }
             if let commit = model.lastCommit {
                 Text(commit.commitDate, format: .relative(presentation: .named))

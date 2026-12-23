@@ -26,7 +26,8 @@ struct ScanFolderSheet: View {
             }
             Group {
                 if isScanning {
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                    List { SkeletonRows(count: 6, secondLine: true, fills: false) }
+                        .listStyle(.bordered)
                 } else if found.isEmpty {
                     ContentUnavailableView("No repositories found", systemImage: "magnifyingglass",
                                            description: Text("Only folders up to two levels down are searched."))
@@ -74,7 +75,10 @@ struct ScanFolderSheet: View {
     private func scan() async {
         isScanning = true
         let folder = folder
-        found = await Task.detached { RepositoryDiscovery.discover(in: folder) }.value
+        let repositories = await Task.detached { RepositoryDiscovery.discover(in: folder) }.value
+        // Another folder was chosen meanwhile: its own scan is on.
+        guard !Task.isCancelled else { return }
+        found = repositories
         let listed = listedPaths
         chosen = Set(found.filter { !listed.contains($0.path) })
         isScanning = false
