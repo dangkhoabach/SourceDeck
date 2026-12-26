@@ -143,9 +143,25 @@ struct ChangeListView: View {
     }
 
     private func changeRow(_ entry: StatusEntry, area: WorkingCopyModel.Area, showsFolder: Bool = true) -> some View {
-        ChangeRow(entry: entry, area: area, showsFolder: showsFolder) { toggleStage([entry], area: area) }
+        ChangeRow(entry: entry, area: area, showsFolder: showsFolder, chip: chip(entry, area: area)) { toggleStage([entry], area: area) }
             .tag(WorkingCopyModel.Row(area: area, path: entry.path))
             .softSelection(workingCopy.selection.contains(.init(area: area, path: entry.path)))
+    }
+
+    /// How much is left in a conflicted file, or that git put a staged one
+    /// together from both sides by itself.
+    private func chip(_ entry: StatusEntry, area: WorkingCopyModel.Area) -> Chip? {
+        switch area {
+        case .conflicted:
+            guard let conflict = workingCopy.conflict(at: entry.path), conflict.text != nil else { return nil }
+            let left = conflict.unsettled.count
+            return left == 0 ? Chip(text: Text("Ready"), color: Theme.green) : Chip(text: Text("\(left) left"), color: Theme.red)
+        case .staged:
+            guard let overview = workingCopy.model.conflicts, overview.mergedByGit.contains(entry.path), overview.settled[entry.path] == nil
+            else { return nil }
+            return Chip(text: Text("merged by git"), color: Theme.blue)
+        case .unstaged: return nil
+        }
     }
 
     private func toggleStage(_ entries: [StatusEntry], area: WorkingCopyModel.Area) {
@@ -163,6 +179,15 @@ struct ChangeListView: View {
         }
         if !staged.isEmpty {
             Button("Unstage") { Task { await workingCopy.unstage(staged) } }
+        }
+        if rows.count == 1, let row = rows.first, let conflict = workingCopy.conflict(at: row.path), row.area == .conflicted, conflict.rename == nil {
+            Button("Use the File as It Is…") {
+                workingCopy.selection = rows
+                Task { await conflict.useFileAsItIs() }
+            }
+        }
+        if staged.count == 1, workingCopy.model.conflicts?.settled[staged[0].path] != nil {
+            Button("Reopen the Conflict") { Task { await workingCopy.model.reopenConflict(staged[0].path) } }
         }
         if !staged.isEmpty || !unstaged.isEmpty {
             Button("Discard Changes…", role: .destructive) { workingCopy.requestDiscard(rows) }
@@ -265,6 +290,7 @@ private struct ChangeRow: View {
     let entry: StatusEntry
     let area: WorkingCopyModel.Area
     let showsFolder: Bool
+    let chip: Chip?
     let toggle: () -> Void
 
     var body: some View {
@@ -276,6 +302,7 @@ private struct ChangeRow: View {
             StatusLetter(change: change)
             FilePath(path: entry.path, originalPath: area == .staged ? entry.originalPath : nil, showsFolder: showsFolder)
             Spacer(minLength: 0)
+            chip
             if sensitive {
                 Chip(text: Text("secret"), systemImage: "lock", color: Theme.red)
                     .help("This file looks like a secret: git-rule says it must be ignored, never committed.")
@@ -285,7 +312,8 @@ private struct ChangeRow: View {
         // VoiceOver reads one element per file: what changed, where, and
         // whether it is staged, with Stage or Unstage as its action.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(StatusLetter(change: change).description) + Text(verbatim: ", " + entry.path + ", ") + stagedText)
+        .accessibilityLabel(Text(StatusLetter(change: change).description) + Text(verbatim: ", " + entry.path + ", ") + stagedText
+            + (chip.map { Text(verbatim: ", ") + $0.text } ?? Text(verbatim: "")))
         .accessibilityAction(named: area == .staged ? Text("Unstage") : Text("Stage")) { if area != .conflicted { toggle() } }
     }
 

@@ -27,7 +27,7 @@ struct RepositoryView: View {
                     Text(model.record.path)
                 }
             } else if let status = model.status {
-                if status.state != .normal {
+                if status.state != .normal || status.hasConflicts {
                     InProgressBanner(model: model, status: status)
                         .padding([.horizontal, .bottom], 12)
                 }

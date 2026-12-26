@@ -67,6 +67,7 @@ public actor GitRepository {
     public nonisolated let root: URL
     public nonisolated let git: GitProcess
     private var gitDirectory: URL?
+    private var gitVersion: GitVersion?
     private var writeQueue: Task<Void, Never>?
 
     static let localTimeout = Duration.seconds(30)
@@ -129,8 +130,10 @@ public actor GitRepository {
     public func status() async throws -> RepositoryStatus {
         let result = try await run(StatusParser.arguments, readOnly: true)
         let parsed = StatusParser.parse(result.stdout)
-        let state = RepositoryState.detect(gitDirectory: try await gitDirectory())
-        return RepositoryStatus(head: parsed.head, entries: parsed.entries, state: state)
+        let directory = try await gitDirectory()
+        let state = RepositoryState.detect(gitDirectory: directory)
+        return RepositoryStatus(head: parsed.head, entries: parsed.entries, state: state,
+                                rebaseProgress: state == .rebasing ? RebaseProgress.read(gitDirectory: directory) : nil)
     }
 
     public func branches() async throws -> [Branch] {
@@ -527,10 +530,18 @@ public actor GitRepository {
         return try await write(arguments)
     }
 
+    /// Replays the rest of a stopped rebase, which may stop again. Commits
+    /// keep their messages (`GIT_EDITOR=true`).
+    public func continueInProgress() async throws -> OperationOutput {
+        let state = RepositoryState.detect(gitDirectory: try await gitDirectory())
+        guard let arguments = state.continueArguments else { return OperationOutput() }
+        return try await write(arguments, timeout: Self.networkTimeout)
+    }
+
     // MARK: - Running
 
     @discardableResult
-    private func run(_ arguments: [String], stdin: Data? = nil, readOnly: Bool, timeout: Duration = localTimeout,
+    func run(_ arguments: [String], stdin: Data? = nil, readOnly: Bool, timeout: Duration = localTimeout,
                      allowedExitCodes: Set<Int32> = [0]) async throws -> GitResult {
         let result = try await git.run(arguments, in: root, stdin: stdin, readOnly: readOnly, timeout: timeout)
         guard allowedExitCodes.contains(result.exitCode) else { throw GitCommandError(arguments: arguments, result: result) }
@@ -545,19 +556,31 @@ public actor GitRepository {
     /// `lockRetryDelay`. git checks the lock before changing
     /// anything, so the first attempt left nothing half done.
     private func write(_ arguments: [String], stdin: Data? = nil, timeout: Duration = localTimeout) async throws -> OperationOutput {
+        let result = try await queued { try await self.runWrite(arguments, stdin: stdin, timeout: timeout) }
+        return OperationOutput(stdout: result.stdoutText, stderr: result.stderr)
+    }
+
+    /// One turn in the queue, for a write that takes several commands: no
+    /// other write of the app comes between them.
+    func queued<T: Sendable>(_ body: @escaping @Sendable () async throws -> T) async throws -> T {
         let previous = writeQueue
         let operation = Task {
             await previous?.value
-            do {
-                return try await self.run(arguments, stdin: stdin, readOnly: false, timeout: timeout)
-            } catch let error as GitCommandError where error.kind == .indexLocked {
-                try await Task.sleep(for: Self.lockRetryDelay)
-                return try await self.run(arguments, stdin: stdin, readOnly: false, timeout: timeout)
-            }
+            return try await body()
         }
         writeQueue = Task { _ = try? await operation.value }
-        let result = try await operation.value
-        return OperationOutput(stdout: result.stdoutText, stderr: result.stderr)
+        return try await operation.value
+    }
+
+    /// One command of a write, inside its turn.
+    @discardableResult
+    func runWrite(_ arguments: [String], stdin: Data? = nil, timeout: Duration = localTimeout) async throws -> GitResult {
+        do {
+            return try await run(arguments, stdin: stdin, readOnly: false, timeout: timeout)
+        } catch let error as GitCommandError where error.kind == .indexLocked {
+            try await Task.sleep(for: Self.lockRetryDelay)
+            return try await run(arguments, stdin: stdin, readOnly: false, timeout: timeout)
+        }
     }
 
     private func hasHead() async throws -> Bool {
@@ -572,6 +595,14 @@ public actor GitRepository {
         let url = URL(fileURLWithPath: path, isDirectory: true)
         gitDirectory = url
         return url
+    }
+
+    /// Asked once; taken for the oldest supported when git won't say.
+    func version() async -> GitVersion {
+        if let gitVersion { return gitVersion }
+        let version = (try? await git.version()) ?? .minimumSupported
+        gitVersion = version
+        return version
     }
 
     /// A branch, revision or remote name starting with "-" would be read as

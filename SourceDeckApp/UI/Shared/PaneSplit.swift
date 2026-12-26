@@ -23,6 +23,9 @@ struct PaneSplit<First: View, Second: View>: View {
     private let otherMinSize: CGFloat
     /// Between two cards; nil draws a line instead.
     private let gap: CGFloat?
+    /// false leaves the whole space to the second pane, which stays the
+    /// same view; the first comes back as wide as it was.
+    private let showsFirst: Bool
     private let first: First
     private let second: Second
     /// What the user asked for; shown smaller while there's no room for it.
@@ -30,12 +33,13 @@ struct PaneSplit<First: View, Second: View>: View {
     @State private var drag: CGFloat = 0
 
     init(_ axis: Axis = .horizontal, sizedPane: Pane = .first, size: ClosedRange<CGFloat>, idealSize: CGFloat,
-         otherMinSize: CGFloat, gap: CGFloat? = 12, @ViewBuilder first: () -> First, @ViewBuilder second: () -> Second) {
+         otherMinSize: CGFloat, gap: CGFloat? = 12, showsFirst: Bool = true, @ViewBuilder first: () -> First, @ViewBuilder second: () -> Second) {
         self.axis = axis
         self.sizedPane = sizedPane
         self.size = size
         self.otherMinSize = otherMinSize
         self.gap = gap
+        self.showsFirst = showsFirst
         self.first = first()
         self.second = second()
         _length = State(initialValue: idealSize)
@@ -47,12 +51,14 @@ struct PaneSplit<First: View, Second: View>: View {
             let sized = clamped(length + (sizedPane == .first ? drag : -drag), in: total)
             let layout = axis == .horizontal ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
             layout {
-                pane(first, sized: sizedPane == .first ? sized : nil)
-                Rectangle()
-                    .fill(gap == nil ? Theme.line : .clear)
-                    .frame(width: axis == .horizontal ? thickness : nil, height: axis == .vertical ? thickness : nil)
-                    .overlay { handle(total: total) }
-                    .zIndex(1)
+                if showsFirst {
+                    pane(first, sized: sizedPane == .first ? sized : nil)
+                    Rectangle()
+                        .fill(gap == nil ? Theme.line : .clear)
+                        .frame(width: axis == .horizontal ? thickness : nil, height: axis == .vertical ? thickness : nil)
+                        .overlay { handle(total: total) }
+                        .zIndex(1)
+                }
                 pane(second, sized: sizedPane == .second ? sized : nil)
             }
         }

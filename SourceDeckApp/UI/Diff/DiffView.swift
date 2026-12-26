@@ -4,12 +4,21 @@ import SwiftUI
 
 /// The selected file's diff: line numbers, colours, changed
 /// words, and Stage, Unstage or Discard on each hunk or on the lines picked
-/// in its gutter. Context and whitespace are chosen above it.
+/// in its gutter. Context and whitespace are chosen above it. A conflicted
+/// file shows its conflicts instead.
 struct DiffView: View {
     @Bindable var workingCopy: WorkingCopyModel
     @State private var discarding: (file: DiffFile, hunk: Int, lines: Set<Int>?)?
 
     var body: some View {
+        if case .conflict(let conflict) = workingCopy.diff, !workingCopy.isLoadingDiff {
+            ConflictView(conflict: conflict, isExpanded: $workingCopy.isConflictExpanded).id(ObjectIdentifier(conflict))
+        } else {
+            diffView
+        }
+    }
+
+    private var diffView: some View {
         VStack(spacing: 0) {
             DiffHeader(path: (workingCopy.isLoadingDiff ? workingCopy.selection.first : workingCopy.diffRow)?.path,
                        counts: lineCounts, options: $workingCopy.diffOptions)
@@ -56,8 +65,8 @@ struct DiffView: View {
         case .several(let count):
             ContentUnavailableView("\(count) files selected", systemImage: "doc.on.doc")
         case .conflict:
-            ContentUnavailableView("Conflicted file", systemImage: "exclamationmark.triangle",
-                                   description: Text("Resolve it in an editor, then stage it."))
+            // `ConflictView`, with a header of its own.
+            EmptyView()
         case .tooLarge(let path):
             TooLargeView(url: workingCopy.model.record.url.appendingPathComponent(path))
         case .unchanged:

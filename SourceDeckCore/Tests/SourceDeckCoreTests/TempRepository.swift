@@ -40,15 +40,19 @@ final class TempRepository: @unchecked Sendable {
 
     deinit { try? FileManager.default.removeItem(at: url) }
 
-    func write(_ path: String, _ content: String) throws {
+    func write(_ path: String, _ content: String) throws { try write(path, Data(content.utf8)) }
+
+    func write(_ path: String, _ content: Data) throws {
         let file = url.appendingPathComponent(path)
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try Data(content.utf8).write(to: file)
+        try content.write(to: file)
     }
 
-    func read(_ path: String) throws -> String {
-        String(decoding: try Data(contentsOf: url.appendingPathComponent(path)), as: UTF8.self)
-    }
+    func read(_ path: String) throws -> String { String(decoding: try data(path), as: UTF8.self) }
+
+    func data(_ path: String) throws -> Data { try Data(contentsOf: url.appendingPathComponent(path)) }
+
+    func exists(_ path: String) -> Bool { FileManager.default.fileExists(atPath: url.appendingPathComponent(path).path) }
 
     /// Runs git in the repository and expects it to succeed.
     @discardableResult

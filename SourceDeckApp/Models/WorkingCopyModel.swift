@@ -22,7 +22,7 @@ final class WorkingCopyModel {
     enum DiffContent {
         case none
         case several(Int)
-        case conflict(String)
+        case conflict(ConflictModel)
         /// Over 2 MB on disk: not read at all.
         case tooLarge(String)
         case file(DiffFile, area: Area, isUntracked: Bool)
@@ -59,6 +59,12 @@ final class WorkingCopyModel {
     /// Folders closed in the tree layout, per list: the same folder can be
     /// open under Staged and closed under Changes.
     var collapsedFolders: [Area: Set<String>] = [:]
+
+    /// The conflicted files read so far, by path: the choices in progress,
+    /// and what the list says is left in each.
+    private(set) var conflicts: [String: ConflictModel] = [:]
+    /// The conflict takes the room of the list and the composer too.
+    var isConflictExpanded = false
 
     static let maxDiffFileSize = 2_000_000
 
@@ -118,7 +124,7 @@ final class WorkingCopyModel {
         await stage(selectedEntries(.unstaged, in: rows))
     }
 
-    /// Conflicted files are left out: they are resolved elsewhere.
+    /// Conflicted files are left out: they are settled, not discarded.
     func requestDiscard(_ rows: Set<Row>) {
         let staged = selectedEntries(.staged, in: rows)
         let unstaged = selectedEntries(.unstaged, in: rows).filter { entry in !staged.contains { $0.path == entry.path } }
@@ -198,19 +204,91 @@ final class WorkingCopyModel {
         if selectedLines[hunk]?.isEmpty == true { selectedLines[hunk] = nil }
     }
 
+    // MARK: - Conflicts
+
+    /// The conflict on screen, for the menu bar.
+    var openConflict: ConflictModel? {
+        guard model.tab == .workingCopy, case .conflict(let conflict) = diff else { return nil }
+        return conflict
+    }
+
+    /// A file's conflict as read before, or anew when it isn't the same
+    /// conflict any more.
+    private func conflict(for entry: StatusEntry) async throws -> ConflictModel? {
+        guard let stages = entry.conflict, let overview = model.conflicts else { return nil }
+        let rename = overview.renames.first { $0.paths.contains(entry.path) }
+        let key = rename?.ours ?? entry.path
+        func known() -> ConflictModel? {
+            guard let conflict = conflicts[key], conflict.rename == rename, conflict.sides.mine == overview.sides.mine,
+                  rename != nil || conflict.stages == stages else { return nil }
+            if conflict.sides != overview.sides { conflict.sides = overview.sides }
+            return conflict
+        }
+        if let known = known() { return known }
+        let conflict = try await ConflictModel(model: model, path: key, stages: stages, sides: overview.sides, rename: rename)
+        // Read by the list's own pass meanwhile.
+        if let known = known() { return known }
+        if let before = conflicts[key], !before.choices.isEmpty, before.stages != stages { conflict.changedOutside = true }
+        conflicts[key] = conflict
+        return conflict
+    }
+
+    /// Every conflicted file, one after the other, so the list can say how
+    /// many conflicts each has left and opening one is instant.
+    func loadConflicts() async {
+        let entries = model.status?.entries.filter(\.isConflict) ?? []
+        let paths = Set(entries.map(\.path))
+        conflicts = conflicts.filter { paths.contains($0.key) }
+        for entry in entries.prefix(100) {
+            guard !Task.isCancelled else { return }
+            _ = try? await conflict(for: entry)
+        }
+    }
+
+    /// The name shown in the list for a conflict: a renamed file has three
+    /// rows and one conflict.
+    func conflict(at path: String) -> ConflictModel? {
+        let rename = model.conflicts?.renames.first { $0.paths.contains(path) }
+        return conflicts[rename?.ours ?? path]
+    }
+
+    /// On to the next conflicted file; after the last one, the file just
+    /// staged.
+    func didSettle(_ conflict: ConflictModel) {
+        conflicts[conflict.path] = nil
+        let left = model.status?.entries.filter(\.isConflict).map(\.path) ?? []
+        if let next = left.first(where: { $0 >= conflict.path }) ?? left.first {
+            selection = [Row(area: .conflicted, path: next)]
+        } else {
+            isConflictExpanded = false
+            let isStaged = model.status?.entries.contains { $0.path == conflict.path && $0.hasStagedChange } == true
+            selection = isStaged ? [Row(area: .staged, path: conflict.path)] : []
+        }
+    }
+
     // MARK: - The diff
 
     /// Reads the diff of the selected file. The one on screen stays until
     /// the new one is read, so reading the same file again (after staging a
     /// hunk, or a change on disk) keeps the scroll position.
     func loadDiff() async {
+        // Conflicts come first: the one to start with is open already.
+        if selection.isEmpty, let first = entries(.conflicted).first { selection = [Row(area: .conflicted, path: first.path)] }
         guard selection.count == 1, let row = selection.first, let entry = entry(row) else {
             diffRow = nil
             diff = selection.count > 1 ? .several(selection.count) : .none
             return
         }
         if row.area == .conflicted {
-            show(.conflict(entry.path), for: row)
+            do {
+                let conflict = try await conflict(for: entry)
+                await conflict?.readDisk()
+                guard !Task.isCancelled else { return }
+                show(conflict.map { .conflict($0) } ?? .unchanged(entry.path), for: row)
+            } catch {
+                guard !Task.isCancelled else { return }
+                show(.failed(error), for: row)
+            }
             return
         }
         // The file on disk stands for the staged copy too: close enough to

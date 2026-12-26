@@ -82,6 +82,8 @@ enum GitErrorText {
             case .notARepository: "This folder is not a git repository any more."
             case .other: "git reported an error."
             }
+        case ConflictError.changedMeanwhile: "This conflict changed outside SourceDeck, so nothing was written. Look at it again."
+        case ConflictError.markersInside: "git left conflict markers inside this file. Settle them in an editor, then choose Use the File as It Is."
         case is TrashService.Failure: "A file couldn't be moved to the Trash, so the discard stopped there."
         case GitError.timedOut: "git didn't finish in time and was stopped."
         case GitError.launchFailed: "git couldn't be started."
@@ -97,6 +99,7 @@ enum GitErrorText {
         case GitError.launchFailed(let path, let reason): "\(path): \(reason)"
         case let error as TrashService.Failure: "\(error.path): \(error.underlying.localizedDescription)"
         case is CancellationError: ""
+        case ConflictError.changedMeanwhile(let path), ConflictError.markersInside(let path): path
         default: error.localizedDescription
         }
     }

@@ -47,6 +47,8 @@ final class RepositoryModel: Identifiable {
     private(set) var avatarImage: NSImage?
     let repository: GitRepository
     private(set) var status: RepositoryStatus?
+    /// While something is in progress or a file has conflicts.
+    private(set) var conflicts: ConflictOverview?
     private(set) var lastCommit: Commit?
     private(set) var gitHubURL: URL?
     /// There is an `origin` to publish a branch to.
@@ -84,12 +86,14 @@ final class RepositoryModel: Identifiable {
     @ObservationIgnored private var languagesHead: String?
     @ObservationIgnored private var languagesTask: Task<Void, Never>?
     @ObservationIgnored private var writesInFlight = 0
+    @ObservationIgnored private var waitingForRefresh: [CheckedContinuation<Void, Never>] = []
     @ObservationIgnored private var watchFilter: WatchFilter?
     @ObservationIgnored private var watchRefresh: Task<Void, Never>?
     @ObservationIgnored private var lastWatchRefresh = ContinuousClock.now - .seconds(1)
     @ObservationIgnored private let log: OperationLog
     @ObservationIgnored let drafts: CommitDraftStore
     @ObservationIgnored let signIn: RemoteSignIn?
+    @ObservationIgnored let conflictStore: ConflictStore
     /// The remote operation that last failed for want of an account, run
     /// again by "Sign In…" on the banner.
     @ObservationIgnored private var failedForAccount: (operation: RemoteOperation, setUpstream: String?)?
@@ -113,7 +117,8 @@ final class RepositoryModel: Identifiable {
     nonisolated let id: String
     var folderExists: Bool { FileManager.default.fileExists(atPath: record.path) }
 
-    init(record: RepositoryRecord, git: GitProcess, log: OperationLog, drafts: CommitDraftStore, signIn: RemoteSignIn? = nil) {
+    init(record: RepositoryRecord, git: GitProcess, log: OperationLog, drafts: CommitDraftStore, signIn: RemoteSignIn? = nil,
+         conflictStore: ConflictStore = .production) {
         self.record = record
         avatarImage = record.avatar.flatMap(NSImage.init(data:))
         id = record.id
@@ -121,6 +126,7 @@ final class RepositoryModel: Identifiable {
         self.log = log
         self.drafts = drafts
         self.signIn = signIn
+        self.conflictStore = conflictStore
     }
 
     func update(_ record: RepositoryRecord) {
@@ -132,9 +138,11 @@ final class RepositoryModel: Identifiable {
     /// while one is running, it runs once more after it instead of in
     /// parallel — the running one may have read the state before the change
     /// that prompted the new request.
+    /// Either way the status is current when it returns.
     func refresh() async {
         if isRefreshing {
             refreshAgain = true
+            await withCheckedContinuation { waitingForRefresh.append($0) }
             return
         }
         isRefreshing = true
@@ -145,6 +153,9 @@ final class RepositoryModel: Identifiable {
         isRefreshing = false
         refreshCount += 1
         updateLanguages()
+        let waiting = waitingForRefresh
+        waitingForRefresh = []
+        for one in waiting { one.resume() }
     }
 
     /// In the background, at most one at a time (0.1 to 0.6 s on the
@@ -164,13 +175,16 @@ final class RepositoryModel: Identifiable {
     private func load() async {
         guard folderExists else {
             status = nil
+            conflicts = nil
             refreshError = CocoaError(.fileNoSuchFile)
             return
         }
         do {
-            async let status = repository.status()
             async let commits = repository.log(limit: 1)
-            self.status = try await status
+            let status = try await repository.status()
+            // Together, so a conflict is never on screen without its sides.
+            conflicts = await readConflicts(status)
+            self.status = status
             lastCommit = try await commits.first
             lastFetch = await repository.lastFetchDate()
             refreshError = nil
@@ -184,6 +198,22 @@ final class RepositoryModel: Identifiable {
         } catch {
             refreshError = error
         }
+    }
+
+    /// The names of the two sides, what is settled already and what git put
+    /// together by itself. When nothing is in progress the drafts go: there
+    /// is no conflict left they could belong to.
+    private func readConflicts(_ status: RepositoryStatus) async -> ConflictOverview? {
+        guard status.hasConflicts || (status.state != .normal && status.state != .bisecting) else {
+            conflictStore.removeDrafts(repository: id)
+            return nil
+        }
+        guard let sides = try? await repository.conflictSides(branch: status.head.branch) else { return conflicts }
+        async let settled = repository.settledConflicts()
+        async let merged = repository.filesMergedByGit(sides)
+        async let renames = repository.renameConflicts(status.entries, sides: sides)
+        return ConflictOverview(sides: sides, settled: (try? await settled) ?? [:], mergedByGit: (try? await merged) ?? [],
+                                renames: (try? await renames) ?? [])
     }
 
     /// The last keystrokes, which the composer saves half a second late.
@@ -300,6 +330,47 @@ final class RepositoryModel: Identifiable {
     func abortInProgress() async {
         let command = "git " + (status?.state.abortArguments ?? []).joined(separator: " ")
         await write(command, logsSuccess: true) { [repository] in try await repository.abortInProgress() }
+    }
+
+    /// Replays the rest of a rebase. Stopping at the next commit's conflicts
+    /// is how it goes on, not a failure.
+    func continueInProgress() async {
+        let command = "git " + (status?.state.continueArguments ?? []).joined(separator: " ")
+        await write(command, logsSuccess: true) { [repository] in try await repository.continueInProgress() }
+        if (operationError as? GitCommandError)?.kind == .conflict, status?.hasConflicts == true { operationError = nil }
+        if let next = status?.entries.first(where: \.isConflict) { workingCopy.selection = [.init(area: .conflicted, path: next.path)] }
+    }
+
+    /// Back to the conflict a file had, with the choices made for it. The
+    /// file as it is now is kept, unless it is just as the app settled it.
+    func reopenConflict(_ path: String) async {
+        guard let stages = conflicts?.settled[path] else { return }
+        var draft = conflictStore.draft(path, stages, repository: id) ?? .init()
+        var copy: String?
+        let settled = draft.settled
+        await write("git checkout -m -- \(path)", logsSuccess: true) { [repository] in
+            let output = try await repository.reopenConflict(path, stages: stages) {
+                try await MainActor.run {
+                    if let settled, ConflictStore.digest(of: self.record.url.appendingPathComponent(path)) == settled { return }
+                    copy = try self.keepCopy(of: path)
+                }
+            }
+            return OperationOutput(stdout: [output.stdout, copy ?? ""].filter { !$0.isEmpty }.joined(separator: "\n"), stderr: output.stderr)
+        }
+        guard status?.entries.first(where: { $0.path == path })?.conflict == stages else { return }
+        draft.settled = nil
+        draft.reopened = ConflictStore.digest(of: record.url.appendingPathComponent(path))
+        conflictStore.save(draft, path, stages, repository: id)
+        tab = .workingCopy
+        workingCopy.selection = [.init(area: .conflicted, path: path)]
+    }
+
+    /// Before a file is replaced by a version that doesn't have what is in it.
+    /// - Returns: what the log says about it; nil when there is no file.
+    func keepCopy(of path: String) throws -> String? {
+        try conflictStore.backUp(path, in: record.url, repository: id).map {
+            String(localized: "A copy of the file was kept before it was replaced.", bundle: AppLocale.bundle) + " " + $0.path
+        }
     }
 
     /// Runs one write, then refreshes; the watcher stays quiet meanwhile,

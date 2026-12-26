@@ -55,6 +55,16 @@ Three things set it apart from a general-purpose client:
   gutter; changed words are marked inside a line; context and whitespace can
   be changed. The list follows changes made in other apps within a second,
   and stays quiet while a build writes into ignored folders.
+- **Conflicts** settled side by side: every conflict in a file shows what the
+  other side has, what is on this Mac and what both started from, named by
+  what they are (a branch, your commit, the stash) and never "ours" and
+  "theirs", which a rebase swaps. Take one side, both, or neither; use both
+  changes when they fit into the same lines, shown before it is used; or type
+  the lines. "Save and Stage" writes the file only when nothing is left open,
+  and every change git merged by itself stays in. Deleted, renamed, binary and
+  other files that can't be settled by lines get a choice for the whole file.
+  Works for a merge, rebase, cherry-pick, revert and stash; a rebase goes on
+  from the same place. All of it has keys, in the Conflict menu, and ⌘Z.
 - **Commit composer**: keyword menu, an outline of details and sub-details
   (⏎ adds one, ⇥ / ⇧⇥ change its level), raw text when preferred, the reason
   Commit is greyed out, amend while the last commit is still local, push after
@@ -108,15 +118,21 @@ Three things set it apart from a general-purpose client:
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/history-dark.webp"><img src="docs/screenshots/history-light.webp" alt="History with a commit's message, files and diff"></picture>
 
-**Not here, on purpose:** rebase and a conflict editor. A
-merge, cherry-pick, revert or rebase in progress is shown with an Abort button
-and a way to open the repository in Sourcetree; Open In also offers Finder,
-Terminal and the installed editors.
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/conflict-dark.webp"><img src="docs/screenshots/conflict-light.webp" alt="A conflict with the version before, on the remote and on this Mac side by side"></picture>
+
+**Not here, on purpose:** starting a rebase. One started in Terminal, or by a
+pull set to rebase, is shown with its step, Continue and Abort. Open In offers
+Finder, Terminal and the installed editors.
 
 ## Safety
 
 - Nothing is thrown away without a confirmation that names the files.
   Untracked and newly added files that are discarded go to the Trash.
+- Choices made in a conflict change nothing in the repository until the file is
+  saved. They are kept as a draft, so they are there again after quitting; a
+  file edited in another program meanwhile is copied to the app's folder in
+  Application Support before it is replaced (kept 30 days); and a settled
+  file can go back to its conflict until the commit.
 - No force push, no `git clean`, no `branch -D`. A hard reset only comes from
   Reset to Here › Hard, asked twice, with every change stashed first. The app
   never edits `.gitconfig` and never commits, pushes or creates a branch on its
@@ -200,8 +216,8 @@ parsers, patch building, commit message rules, GRDB storage). Both test
 suites run on throwaway repositories with the real git — nothing is mocked:
 
 ```bash
-cd SourceDeckCore && swift test                                        # 207 tests
-xcodebuild -project SourceDeck.xcodeproj -scheme SourceDeckApp test    # 54 tests
+cd SourceDeckCore && swift test                                        # 259 tests
+xcodebuild -project SourceDeck.xcodeproj -scheme SourceDeckApp test    # 73 tests
 ```
 
 The only third-party dependency is [GRDB](https://github.com/groue/GRDB.swift),

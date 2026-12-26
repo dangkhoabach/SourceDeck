@@ -49,6 +49,7 @@ struct SourceDeckApp: App {
                     .keyboardShortcut("3")
                 Divider()
             }
+            ConflictCommands()
         }
 
         Settings {

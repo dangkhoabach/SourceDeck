@@ -32,6 +32,7 @@ final class AppServices {
     /// Asks the login shell for PATH (~400 ms) and checks
     /// `git --version` off the main thread, once per launch.
     func start() async {
+        Task.detached(priority: .background) { ConflictStore.production.removeOld() }
         let environment = await GitEnvironment.resolve(gitPath: AppSettings.gitPath)
         let git = GitProcess(environment: environment)
         switch try? await git.version() {

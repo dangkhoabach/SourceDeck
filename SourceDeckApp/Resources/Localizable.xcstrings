@@ -17,6 +17,16 @@
         }
       }
     },
+    "%@ + %lld already replayed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ + %2$lld commit đã phát lại"
+          }
+        }
+      }
+    },
     "%@ and %@ have nothing to do." : {
       "localizations" : {
         "vi" : {
@@ -49,6 +59,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, %2$@ và %3$lld repo khác không còn việc gì."
+          }
+        }
+      }
+    },
+    "%@, not changed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, không đổi"
           }
         }
       }
@@ -113,6 +133,34 @@
         }
       }
     },
+    "%lld conflicts left" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conflict left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conflicts left"
+                }
+              }
+            }
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "còn %lld xung đột"
+          }
+        }
+      }
+    },
     "%lld files" : {
       "localizations" : {
         "vi" : {
@@ -129,6 +177,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đã chọn %lld file"
+          }
+        }
+      }
+    },
+    "%lld left" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "còn %lld"
           }
         }
       }
@@ -283,6 +341,16 @@
         }
       }
     },
+    "A copy of the file was kept before it was replaced." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã giữ một bản sao của file trước khi thay."
+          }
+        }
+      }
+    },
     "A fast-forward when possible; otherwise the merge is staged, to commit from Working Copy" : {
       "localizations" : {
         "vi" : {
@@ -379,6 +447,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Huỷ bỏ"
+          }
+        }
+      }
+    },
+    "Abort applying the patches?" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Huỷ bỏ việc áp patch?"
           }
         }
       }
@@ -603,6 +681,26 @@
         }
       }
     },
+    "Applying patches" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang áp patch"
+          }
+        }
+      }
+    },
+    "As before" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Như cũ"
+          }
+        }
+      }
+    },
     "at %@" : {
       "localizations" : {
         "vi" : {
@@ -633,6 +731,26 @@
         }
       }
     },
+    "Before" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trước đó"
+          }
+        }
+      }
+    },
+    "Being merged in" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang được merge vào"
+          }
+        }
+      }
+    },
     "Binary file" : {
       "localizations" : {
         "vi" : {
@@ -659,6 +777,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blame"
+          }
+        }
+      }
+    },
+    "Both changes fit together" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai thay đổi ghép được với nhau"
+          }
+        }
+      }
+    },
+    "Both sides" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cả hai bên"
+          }
+        }
+      }
+    },
+    "Both sides added lines in the same place" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai bên cùng thêm dòng vào một chỗ"
+          }
+        }
+      }
+    },
+    "Both sides added the same file, but only one made it executable." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai bên cùng thêm file này, nhưng chỉ một bên đặt quyền chạy."
+          }
+        }
+      }
+    },
+    "Both sides changed the same lines" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai bên cùng sửa những dòng này"
+          }
+        }
+      }
+    },
+    "Both sides moved this submodule to another commit. Check out the right one in Terminal, then use it as it is." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai bên cùng chuyển submodule này sang commit khác. Hãy checkout commit đúng trong Terminal, rồi dùng như hiện có."
+          }
+        }
+      }
+    },
+    "Both sides' lines, one after the other" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dòng của cả hai bên, nối tiếp nhau"
           }
         }
       }
@@ -779,6 +967,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Checkout commit này"
+          }
+        }
+      }
+    },
+    "Check that the result still makes sense (⌥⌘K)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hãy xem lại kết quả có còn hợp lý không (⌥⌘K)"
           }
         }
       }
@@ -983,6 +1181,36 @@
         }
       }
     },
+    "Combine Both Changes" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghép hai thay đổi"
+          }
+        }
+      }
+    },
+    "Combine Both Changes Where They Fit (%lld)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghép hai thay đổi ở những chỗ ghép được (%lld)"
+          }
+        }
+      }
+    },
+    "Combined" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã ghép"
+          }
+        }
+      }
+    },
     "Commit" : {
       "localizations" : {
         "vi" : {
@@ -1019,6 +1247,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commit %lld file"
+          }
+        }
+      }
+    },
+    "commit %lld of %lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "commit %1$lld/%2$lld"
           }
         }
       }
@@ -1133,7 +1371,7 @@
         }
       }
     },
-    "Conflicted" : {
+    "Conflict" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -1143,22 +1381,22 @@
         }
       }
     },
-    "Conflicted file" : {
+    "Conflict %lld of %lld" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "File đang xung đột"
+            "value" : "Xung đột %1$lld/%2$lld"
           }
         }
       }
     },
-    "Conflicted files: %lld. Resolve them in an editor, then stage them." : {
+    "Conflicted" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "File xung đột: %lld. Hãy giải quyết trong editor rồi stage lại."
+            "value" : "Xung đột"
           }
         }
       }
@@ -1173,12 +1411,62 @@
         }
       }
     },
+    "Conflicts already settled stay as they are. Nothing is written until you save." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Những xung đột đã xử lý giữ nguyên. Chưa ghi gì cho tới khi bạn lưu."
+          }
+        }
+      }
+    },
     "Context" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ngữ cảnh"
+          }
+        }
+      }
+    },
+    "Continue" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tục"
+          }
+        }
+      }
+    },
+    "Continue the Rebase" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tục rebase"
+          }
+        }
+      }
+    },
+    "Continue to replay the rest, or abort to go back." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tục để phát lại phần còn lại, hoặc huỷ để quay về."
+          }
+        }
+      }
+    },
+    "Continue with the next patch, or abort to go back." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tục với patch kế tiếp, hoặc huỷ để quay về."
           }
         }
       }
@@ -1353,6 +1641,16 @@
         }
       }
     },
+    "Current branch" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch hiện tại"
+          }
+        }
+      }
+    },
     "Dark" : {
       "localizations" : {
         "vi" : {
@@ -1403,6 +1701,16 @@
         }
       }
     },
+    "Delete the File" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xoá file"
+          }
+        }
+      }
+    },
     "Delete the tag “%@”?" : {
       "localizations" : {
         "vi" : {
@@ -1419,6 +1727,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đã xoá"
+          }
+        }
+      }
+    },
+    "Deleted it" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã xoá file"
           }
         }
       }
@@ -1573,12 +1891,262 @@
         }
       }
     },
+    "Edited" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã sửa tay"
+          }
+        }
+      }
+    },
+    "Edit…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sửa…"
+          }
+        }
+      }
+    },
+    "Executable" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chạy được"
+          }
+        }
+      }
+    },
+    "Files settled so far: %lld." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Số file đã xử lý: %lld."
+          }
+        }
+      }
+    },
+    "Files with conflicts: %lld. Settle them in Working Copy." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File xung đột: %lld. Hãy xử lý trong Working Copy."
+          }
+        }
+      }
+    },
+    "From the stash" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Từ stash"
+          }
+        }
+      }
+    },
+    "git can put both sides together. Save and stage the result." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git ghép được cả hai bên. Hãy lưu và stage kết quả."
+          }
+        }
+      }
+    },
+    "git left conflict markers inside this file. Settle them in an editor, then choose Use the File as It Is." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git để lại dấu xung đột bên trong file này. Hãy sửa trong trình soạn thảo, rồi chọn Dùng file như hiện có."
+          }
+        }
+      }
+    },
+    "Hidden" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang ẩn"
+          }
+        }
+      }
+    },
+    "Hide the file list and the commit message meanwhile (⌥⌘↩)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạm ẩn danh sách file và ô commit (⌥⌘↩)"
+          }
+        }
+      }
+    },
+    "If they came from a stash, it is still in the list." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nếu xung đột đến từ một stash, stash đó vẫn còn trong danh sách."
+          }
+        }
+      }
+    },
+    "In the folder now" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang có trong thư mục"
+          }
+        }
+      }
+    },
+    "Keep Both Files" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giữ cả hai file"
+          }
+        }
+      }
+    },
+    "Keep It as Before" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giữ như cũ"
+          }
+        }
+      }
+    },
+    "Keep the File" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giữ file"
+          }
+        }
+      }
+    },
+    "Keep This Name" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giữ tên này"
+          }
+        }
+      }
+    },
+    "Lines for this conflict" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các dòng cho xung đột này"
+          }
+        }
+      }
+    },
+    "Lines such as <<<<<<< would be committed with it. Settle the conflicts here, or finish in your editor first." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Những dòng như <<<<<<< sẽ vào commit cùng file. Hãy xử lý xung đột tại đây, hoặc sửa xong trong trình soạn thảo trước."
+          }
+        }
+      }
+    },
     "Look at the commits every repository is ready to send, then push them (⇧⌘P)" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Xem các commit mà mỗi repository sẵn sàng gửi đi, rồi push (⇧⌘P)"
+          }
+        }
+      }
+    },
+    "merged by git" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git tự ghép"
+          }
+        }
+      }
+    },
+    "More for the whole file" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thao tác khác cho cả file"
+          }
+        }
+      }
+    },
+    "Neither change: the lines both sides started from" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bỏ cả hai thay đổi: dùng những dòng có trước khi hai bên sửa"
+          }
+        }
+      }
+    },
+    "Next Conflict" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xung đột tiếp theo"
+          }
+        }
+      }
+    },
+    "No common version: both sides added this." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có bản chung: hai bên cùng thêm mới."
+          }
+        }
+      }
+    },
+    "No lines" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có dòng nào"
+          }
+        }
+      }
+    },
+    "Not executable" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không chạy được"
           }
         }
       }
@@ -1593,12 +2161,132 @@
         }
       }
     },
+    "not settled" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chưa xử lý"
+          }
+        }
+      }
+    },
+    "Nothing left to settle" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã xử lý hết"
+          }
+        }
+      }
+    },
     "Older commits: %lld" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commit cũ hơn: %lld"
+          }
+        }
+      }
+    },
+    "On the remote" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trên remote"
+          }
+        }
+      }
+    },
+    "On this Mac" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trên máy này"
+          }
+        }
+      }
+    },
+    "One side deleted lines the other changed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một bên xoá những dòng bên kia đã sửa"
+          }
+        }
+      }
+    },
+    "One side deleted this file, the other changed it." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một bên xoá file này, bên kia lại sửa nó."
+          }
+        }
+      }
+    },
+    "Only one side has a file here: the other has a folder or something else in its place, so git moved this one aside." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ một bên có file ở đây: bên kia có thư mục hoặc thứ khác ở đúng chỗ này, nên git đã dời file sang bên."
+          }
+        }
+      }
+    },
+    "Only spaces or line endings differ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ khác khoảng trắng hoặc ký tự xuống dòng"
+          }
+        }
+      }
+    },
+    "Open in the Default App" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở bằng ứng dụng mặc định"
+          }
+        }
+      }
+    },
+    "Patches are being applied" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang áp các patch"
+          }
+        }
+      }
+    },
+    "Picked commit" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit được cherry-pick"
+          }
+        }
+      }
+    },
+    "Previous Conflict" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xung đột trước"
           }
         }
       }
@@ -1639,6 +2327,212 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đã push: %lld"
+          }
+        }
+      }
+    },
+    "put together by git, may hold conflict markers" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "do git tự ghép, có thể còn dấu xung đột"
+          }
+        }
+      }
+    },
+    "Ready" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sẵn sàng"
+          }
+        }
+      }
+    },
+    "Rebasing onto" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase lên"
+          }
+        }
+      }
+    },
+    "Reopen the Conflict" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở lại xung đột"
+          }
+        }
+      }
+    },
+    "Save and Stage" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lưu và stage"
+          }
+        }
+      }
+    },
+    "Settle %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xử lý %@"
+          }
+        }
+      }
+    },
+    "Settle %@ (conflicts: %lld)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xử lý %1$@ (xung đột: %2$lld)"
+          }
+        }
+      }
+    },
+    "Settle %lld Conflicts" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Settle %lld Conflict"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Settle %lld Conflicts"
+                }
+              }
+            }
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xử lý %lld xung đột"
+          }
+        }
+      }
+    },
+    "Settle the Rest With" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xử lý phần còn lại bằng"
+          }
+        }
+      }
+    },
+    "Settle the rest with this side?" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xử lý phần còn lại bằng bên này?"
+          }
+        }
+      }
+    },
+    "settled" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đã xử lý"
+          }
+        }
+      }
+    },
+    "Settled: %lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã xử lý: %lld"
+          }
+        }
+      }
+    },
+    "Show %lld more lines" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld more line"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld more lines"
+                }
+              }
+            }
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện thêm %lld dòng"
+          }
+        }
+      }
+    },
+    "Show the File List" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện danh sách file"
+          }
+        }
+      }
+    },
+    "Show the file list and the commit message again (⌥⌘↩)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện lại danh sách file và ô commit (⌥⌘↩)"
+          }
+        }
+      }
+    },
+    "Shown" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang hiện"
+          }
+        }
+      }
+    },
+    "Some files have conflicts" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một số file bị xung đột"
           }
         }
       }
@@ -3805,16 +4699,6 @@
         }
       }
     },
-    "Resolve it in an editor, then stage it." : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hãy giải quyết trong editor rồi stage lại."
-          }
-        }
-      }
-    },
     "Resolve the conflicted files first (%lld)" : {
       "localizations" : {
         "vi" : {
@@ -4295,6 +5179,16 @@
         }
       }
     },
+    "Stage It Anyway" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vẫn stage"
+          }
+        }
+      }
+    },
     "Stage the opposite of this commit's changes, to commit from Working Copy" : {
       "localizations" : {
         "vi" : {
@@ -4495,6 +5389,36 @@
         }
       }
     },
+    "Take the Whole File" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lấy cả file"
+          }
+        }
+      }
+    },
+    "Take the Whole File From" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lấy cả file từ"
+          }
+        }
+      }
+    },
+    "Take the whole file from this side?" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lấy cả file từ bên này?"
+          }
+        }
+      }
+    },
     "Takes effect the next time the app opens. Leave it empty for /usr/bin/git." : {
       "localizations" : {
         "vi" : {
@@ -4551,6 +5475,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thay đổi đã bị hoàn tác trong lúc đó."
+          }
+        }
+      }
+    },
+    "the commit being reverted" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "commit đang được revert"
+          }
+        }
+      }
+    },
+    "The commit will leave the file out. Settle the conflict here to keep it." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit sẽ không có file này. Muốn giữ file thì hãy xử lý xung đột tại đây."
+          }
+        }
+      }
+    },
+    "the commit's parent" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "parent của commit"
           }
         }
       }
@@ -4645,6 +5599,36 @@
         }
       }
     },
+    "The next open conflict (⌥⌘↓)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xung đột tiếp theo chưa xử lý (⌥⌘↓)"
+          }
+        }
+      }
+    },
+    "The open conflict before (⌥⌘↑)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xung đột trước đó chưa xử lý (⌥⌘↑)"
+          }
+        }
+      }
+    },
+    "The other side's is saved next to it, with “(other)” in its name" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File của bên kia được lưu ngay bên cạnh, tên có thêm “(other)”"
+          }
+        }
+      }
+    },
     "The remote can't be reached: there is no remote named origin, or its address is wrong." : {
       "localizations" : {
         "vi" : {
@@ -4691,6 +5675,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Không mở được danh sách repository"
+          }
+        }
+      }
+    },
+    "The result still has lines that look like conflict markers." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết quả vẫn còn những dòng trông như dấu xung đột."
           }
         }
       }
@@ -4785,12 +5779,42 @@
         }
       }
     },
+    "There is no such file on disk. Use it as deleted?" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có file này trên đĩa. Coi như đã xoá?"
+          }
+        }
+      }
+    },
+    "These branches were merged into each other before, so “Before” is a version git put together itself." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai branch này từng được merge qua lại, nên “Trước đó” là bản do git tự ghép."
+          }
+        }
+      }
+    },
     "These commits go to origin. Once there, the app can't take them back." : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Các commit này sẽ lên origin. Khi đã lên đó, app không rút lại được."
+          }
+        }
+      }
+    },
+    "They come from a version chosen here. Look at the settled conflicts, or save if they belong in the file." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chúng đến từ một bản đã chọn ở đây. Hãy xem lại các xung đột đã xử lý, hoặc cứ lưu nếu chúng đúng là nội dung của file."
           }
         }
       }
@@ -4835,12 +5859,62 @@
         }
       }
     },
+    "This conflict changed outside SourceDeck, so it starts over." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xung đột này đã thay đổi bên ngoài SourceDeck, nên phải làm lại từ đầu."
+          }
+        }
+      }
+    },
+    "This conflict changed outside SourceDeck, so nothing was written. Look at it again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xung đột này đã thay đổi bên ngoài SourceDeck nên chưa ghi gì. Hãy xem lại."
+          }
+        }
+      }
+    },
     "This connection isn't encrypted." : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kết nối này không được mã hoá."
+          }
+        }
+      }
+    },
+    "This file has no conflict markers any more: it was settled in an editor, or git reused an earlier resolution. Saving here replaces it and keeps a copy." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File này không còn dấu xung đột: nó đã được xử lý trong trình soạn thảo, hoặc git dùng lại cách xử lý trước đây. Lưu tại đây sẽ thay file và giữ một bản sao."
+          }
+        }
+      }
+    },
+    "This file is over 50 MB. Choose one version, or settle it in an editor." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File này lớn hơn 50 MB. Hãy chọn một bản, hoặc xử lý trong trình soạn thảo."
+          }
+        }
+      }
+    },
+    "This file isn't text git can merge line by line. Choose one version." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File này không phải văn bản mà git ghép được theo từng dòng. Hãy chọn một bản."
           }
         }
       }
@@ -4855,12 +5929,52 @@
         }
       }
     },
+    "This file still has conflict markers." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File này vẫn còn dấu xung đột."
+          }
+        }
+      }
+    },
+    "This file was deleted outside SourceDeck since the conflict started. Saving here brings it back." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File này đã bị xoá bên ngoài SourceDeck từ lúc bị xung đột. Lưu tại đây sẽ đưa file trở lại."
+          }
+        }
+      }
+    },
+    "This file was edited outside SourceDeck since the conflict started. Saving here replaces it and keeps a copy." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File này đã được sửa bên ngoài SourceDeck từ lúc bị xung đột. Lưu tại đây sẽ thay file và giữ một bản sao."
+          }
+        }
+      }
+    },
     "This folder is not a git repository any more." : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thư mục này không còn là git repository."
+          }
+        }
+      }
+    },
+    "This is a link, and each side points it somewhere else. Choose one." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đây là liên kết, và mỗi bên trỏ tới một nơi khác. Hãy chọn một."
           }
         }
       }
@@ -4905,6 +6019,16 @@
         }
       }
     },
+    "Type the lines yourself (⌥⌘E)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tự gõ các dòng (⌥⌘E)"
+          }
+        }
+      }
+    },
     "Unchanged" : {
       "localizations" : {
         "vi" : {
@@ -4931,6 +6055,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thay đổi chưa commit được đưa vào stash trước (Branch › Stash). Các commit vẫn tìm lại được bằng git reflog."
+          }
+        }
+      }
+    },
+    "Undo" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoàn tác"
           }
         }
       }
@@ -5035,6 +6169,76 @@
         }
       }
     },
+    "Use Both" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng cả hai"
+          }
+        }
+      }
+    },
+    "Use It as It Is" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng như hiện có"
+          }
+        }
+      }
+    },
+    "Use It Without the Commit" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng bản không có commit"
+          }
+        }
+      }
+    },
+    "Use the Current Branch's" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng bản của branch hiện tại"
+          }
+        }
+      }
+    },
+    "Use the File as It Is" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng file như hiện có"
+          }
+        }
+      }
+    },
+    "Use the File as It Is…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng file như hiện có…"
+          }
+        }
+      }
+    },
+    "Use the Folder's" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng bản trong thư mục"
+          }
+        }
+      }
+    },
     "Use the Last Commit's Message" : {
       "localizations" : {
         "vi" : {
@@ -5045,12 +6249,132 @@
         }
       }
     },
+    "Use the Left Side" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng bên trái"
+          }
+        }
+      }
+    },
+    "Use the Merged Branch's" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng bản được merge vào"
+          }
+        }
+      }
+    },
+    "Use the New Base's" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng bản của nền mới"
+          }
+        }
+      }
+    },
+    "Use the Picked Commit's" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng bản cherry-pick"
+          }
+        }
+      }
+    },
+    "Use the Remote's" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng bản remote"
+          }
+        }
+      }
+    },
+    "Use the Right Side" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng bên phải"
+          }
+        }
+      }
+    },
+    "Use the Stash's" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng bản trong stash"
+          }
+        }
+      }
+    },
+    "Use the Whole Window" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng cả cửa sổ"
+          }
+        }
+      }
+    },
+    "Use These Lines" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng những dòng này"
+          }
+        }
+      }
+    },
+    "Use This Mac's" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng bản máy này"
+          }
+        }
+      }
+    },
     "Use This Message" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dùng message này"
+          }
+        }
+      }
+    },
+    "Use This One" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng bản này"
+          }
+        }
+      }
+    },
+    "Use Your Commit's" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng bản của commit"
           }
         }
       }
@@ -5074,6 +6398,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chế độ xem"
+          }
+        }
+      }
+    },
+    "what both started from" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bản gốc chung của hai bên"
+          }
+        }
+      }
+    },
+    "What it changed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Những gì bên đó đã sửa"
+          }
+        }
+      }
+    },
+    "What the other side changed anywhere in this file is left out, also where there was no conflict. The file is staged right away." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mọi thay đổi của bên kia trong file này sẽ bị bỏ, kể cả ở chỗ không xung đột. File được stage ngay."
+          }
+        }
+      }
+    },
+    "what your commit started from" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bản gốc của commit"
+          }
+        }
+      }
+    },
+    "where the stash was made" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nơi stash được tạo"
           }
         }
       }
@@ -5108,6 +6482,16 @@
         }
       }
     },
+    "Without the commit" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khi bỏ commit"
+          }
+        }
+      }
+    },
     "Working Copy" : {
       "localizations" : {
         "vi" : {
@@ -5134,6 +6518,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hãy viết message"
+          }
+        }
+      }
+    },
+    "Write the settled file and stage it (⌘S)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghi file đã xử lý rồi stage (⌘S)"
           }
         }
       }
@@ -5168,12 +6562,32 @@
         }
       }
     },
+    "Your commit" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit của bạn"
+          }
+        }
+      }
+    },
     "Your local changes would be overwritten. Commit or stash them first." : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thay đổi trên máy sẽ bị ghi đè. Hãy commit hoặc stash trước."
+          }
+        }
+      }
+    },
+    "“%@” got a new name on both sides, not the same one." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” được đổi tên ở cả hai bên, nhưng khác tên nhau."
           }
         }
       }

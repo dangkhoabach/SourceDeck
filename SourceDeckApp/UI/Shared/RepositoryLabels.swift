@@ -50,6 +50,7 @@ enum StateBadge {
         case .normal: nil
         case .merging: "Merging"
         case .rebasing: "Rebasing"
+        case .applying: "Applying patches"
         case .cherryPicking: "Cherry-picking"
         case .reverting: "Reverting"
         case .bisecting: "Bisecting"

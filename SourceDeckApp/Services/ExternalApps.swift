@@ -17,7 +17,7 @@ struct ExternalApp: Identifiable {
         sourcetree, "com.DanPristupov.Fork",
     ]
 
-    /// Where conflicts get resolved: this app has no conflict editor.
+    /// Offered next to an operation in progress.
     static let sourcetree = "com.torusknot.SourceTreeNotMAS"
 
     /// Looked up once: apps are rarely installed while this one runs.

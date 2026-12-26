@@ -60,7 +60,17 @@ enum StatusParser {
               let index = FileChange(statusLetter: parts[1].first!),
               let workTree = FileChange(statusLetter: parts[1].last!) else { return nil }
         return StatusEntry(path: String(parts[pathIndex]), originalPath: originalPath,
-                           index: index, workTree: workTree, isConflict: isConflict)
+                           index: index, workTree: workTree, isConflict: isConflict, conflict: isConflict ? stages(parts) : nil)
+    }
+
+    /// `u <XY> <sub> <m1> <m2> <m3> <mW> <h1> <h2> <h3> <path>`: the mode and
+    /// blob of each version, zeros for one there isn't.
+    private static func stages(_ parts: [Substring]) -> ConflictStages {
+        func version(_ stage: Int) -> ConflictVersion? {
+            let mode = parts[2 + stage]
+            return mode == "000000" ? nil : ConflictVersion(mode: String(mode), oid: String(parts[6 + stage]))
+        }
+        return ConflictStages(base: version(1), ours: version(2), theirs: version(3))
     }
 }
 

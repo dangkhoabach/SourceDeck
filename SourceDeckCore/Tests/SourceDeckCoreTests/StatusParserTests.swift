@@ -66,6 +66,16 @@ import Testing
         #expect(entries[0].path == "c.txt")
         #expect(entries[0].isConflict)
         #expect(!entries[0].hasStagedChange && !entries[0].hasUnstagedChange)
+        #expect(entries[0].conflict?.base == ConflictVersion(mode: "100644", oid: "32814eeca5c53c405c14294dbc4be46f8e8c8b6e"))
+        #expect(entries[0].conflict?.theirs?.oid == "a7453f07505c42ea8d6fdda75fa91710c81c53d6")
+    }
+
+    /// Deleted on our side: git writes zeros for the version there isn't.
+    @Test func conflictWithADeletedSide() {
+        let (_, entries) = parse("u DU N... 100644 000000 100755 100755 f9d9a01 0000000 71e4824 a b.txt\0")
+        #expect(entries.first?.path == "a b.txt")
+        #expect(entries.first?.conflict == ConflictStages(base: .init(mode: "100644", oid: "f9d9a01"), ours: nil,
+                                                          theirs: .init(mode: "100755", oid: "71e4824")))
     }
 
     @Test func pathWithMultipleSpacesStaysWhole() {
@@ -84,7 +94,7 @@ import Testing
 
 @Suite struct RepositoryStateTests {
     @Test(arguments: [
-        ("rebase-merge", RepositoryState.rebasing), ("rebase-apply", .rebasing), ("MERGE_HEAD", .merging),
+        ("rebase-merge", RepositoryState.rebasing), ("rebase-apply", .rebasing), ("rebase-apply/applying", .applying), ("MERGE_HEAD", .merging),
         ("CHERRY_PICK_HEAD", .cherryPicking), ("REVERT_HEAD", .reverting), ("BISECT_LOG", .bisecting),
     ])
     func detectsFromTheGitDirectory(marker: String, expected: RepositoryState) throws {
@@ -92,6 +102,7 @@ import Testing
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         #expect(RepositoryState.detect(gitDirectory: dir) == .normal)
+        try FileManager.default.createDirectory(at: dir.appendingPathComponent(marker).deletingLastPathComponent(), withIntermediateDirectories: true)
         FileManager.default.createFile(atPath: dir.appendingPathComponent(marker).path, contents: Data())
         #expect(RepositoryState.detect(gitDirectory: dir) == expected)
         #expect(expected.abortArguments != nil)
