@@ -36,7 +36,7 @@ Security › **Open Anyway** on first launch.
    account, kept separate from SignalBar's (default `ed25519` account),
    MediaCatch's and FoldAway's:
    ```bash
-   .sparkle-tools/2.6.4/bin/generate_keys --account dkb-source-control
+   .sparkle-tools/2.11.1/bin/generate_keys --account dkb-source-control
    ```
    It prints the public half, which goes into `SUPublicEDKey` in
    `SourceDeckApp/Info.plist`; the private half stays in the login
@@ -68,7 +68,7 @@ and mapped file have different Team IDs"). As in FoldAway, the
 one check; `release.sh` verifies that it is the one and only entitlement.
 Checked on a Release build: it starts and maps Sparkle.
 
-Sparkle is pinned to an exact version (`2.10.0`) in the package reference,
+Sparkle is pinned to an exact version (`2.11.1`) in the package reference,
 like the other apps: bumping it is a deliberate edit that comes with
 re-reading its release notes.
 

@@ -21,10 +21,10 @@ INFO_PLIST="SourceDeckApp/Info.plist"
 # Required: without --account, sign_update silently signs with SignalBar's
 # default-account key, producing a signature no installed copy accepts.
 SPARKLE_ACCOUNT="dkb-source-control"
-SPARKLE_VERSION="2.6.4"
-# SHA-256 of Sparkle-2.6.4.tar.xz (same pin as the other apps). The tools
+SPARKLE_VERSION="2.11.1"
+# SHA-256 of Sparkle-2.11.1.tar.xz as GitHub lists it for the release asset. The tools
 # run with access to the signing key, so they are verified before they run.
-SPARKLE_SHA256="50612a06038abc931f16011d7903b8326a362c1074dabccb718404ce8e585f0b"
+SPARKLE_SHA256="d1ab0b72bb04127d1bc3c530a65521a69399149c772d18937e4b5a18a73ade98"
 SPARKLE_TOOLS_DIR=".sparkle-tools/$SPARKLE_VERSION"
 
 [ -f Local.xcconfig ] || { echo "Error: Local.xcconfig is missing. Run scripts/create-signing-cert.sh first." >&2; exit 1; }
