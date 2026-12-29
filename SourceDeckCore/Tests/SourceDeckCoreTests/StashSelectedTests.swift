@@ -202,12 +202,13 @@ struct StashSelectedTests {
         repo.removeJournal()
     }
 
-    /// Another tool takes the index right after git has saved the stash.
+    /// Another tool takes the index right after git has saved the stash, for
+    /// as long as that git runs.
     @Test func aStashThatWasSavedIsNotSavedAgain() async throws {
         let repo = try await TempRepository.withFiles()
         try await repo.mixChanges()
         let hook = repo.url.appendingPathComponent(".git/hooks/reference-transaction")
-        try repo.write(".git/hooks/reference-transaction", "#!/bin/sh\n[ \"$1\" = committed ] && grep -q refs/stash && { touch .git/index.lock; (sleep 0.2; rm .git/index.lock) >/dev/null 2>&1 & }\nexit 0\n")
+        try repo.write(".git/hooks/reference-transaction", "#!/bin/sh\n[ \"$1\" = committed ] && grep -q refs/stash && { touch .git/index.lock; (while kill -0 $PPID; do sleep 0.02; done; rm .git/index.lock) >/dev/null 2>&1 & }\nexit 0\n")
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hook.path)
         await #expect { try await repo.stash("f0.txt") } throws: { error in
             guard case StashError.stillInWorkingCopy(let stash, let files, let output) = error else { return false }
