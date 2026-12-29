@@ -202,6 +202,14 @@ import Testing
         kill(pid, SIGTERM)
     }
 
+    @Test func theFolderOfGPGsKeysTheProfileNamesIsUsed() async throws {
+        let box = try await SigningSandbox()
+        let moved = await GitEnvironment.resolve(shell: try shell(settingAgent: "export GNUPGHOME='/a folder/gnupg'", in: box.home))
+        #expect(moved.variables(readOnly: false)["GNUPGHOME"] == "/a folder/gnupg")
+        let usual = await GitEnvironment.resolve(shell: try shell(settingAgent: "unset GNUPGHOME", in: box.home))
+        #expect(usual.variables(readOnly: false)["GNUPGHOME"] == nil)
+    }
+
     @Test func brokenShellFallsBackToTheFixedPath() async {
         let env = await GitEnvironment.resolve(shell: "/nonexistent/shell")
         #expect(env.pathSource == .fallback)

@@ -66,12 +66,18 @@ struct GitErrorBanner: View {
     var showLog: (() -> Void)?
     var dismiss: (() -> Void)?
 
+    /// Without the lines gpg writes for programs, which the log still has:
+    /// they would take up all the room there is.
+    private var output: String {
+        GitErrorText.output(of: error).split(separator: "\n").filter { !$0.hasPrefix("[GNUPG:] ") }.joined(separator: "\n")
+    }
+
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Theme.red)
             VStack(alignment: .leading, spacing: 4) {
                 Text(GitErrorText.hint(for: error)).fontWeight(.medium)
-                Text(GitErrorText.output(of: error))
+                Text(output)
                     .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(.secondary)
                     .lineLimit(4)

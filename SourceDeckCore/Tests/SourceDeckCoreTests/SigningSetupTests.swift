@@ -84,7 +84,9 @@ import Testing
         #expect(await failure(locked) == .keyNeedsPassphrase)
         #expect(await failure(away) == .keyNotInAgent)
         #expect(await failure(box.home.path + "/nothing.pub") == .keyFileMissing)
-        #expect(await failure(nil) == .programMissing("gpg"))
+        // By a name of its own: this Mac may have a gpg.
+        try await box.setGlobal("gpg.program", "no-such-gpg")
+        #expect(await failure(nil) == .programMissing("no-such-gpg"))
         try await box.run("config", "gpg.format", "ssh")
         #expect(await failure(nil) == .noKey)
     }

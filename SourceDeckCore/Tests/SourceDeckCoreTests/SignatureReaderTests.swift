@@ -154,6 +154,24 @@ import Testing
     func whatGPGSays(letter: String, signer: String, email: String, state: CommitSignature.State) {
         #expect(GitRepository.state(["", letter, signer, "ABCDEF", "", email, ""], format: .openPGP, AllowedSigners(Data())) == state)
     }
+
+    /// Lines as gpg and gpgsm 2.5 write them; the name in one is the key
+    /// owner's own words, and may try to look like the rest of the line.
+    @Test(arguments: [
+        (#"gpg: Good signature from "Ben <work@example.com>" [full]\ngpg:                 aka "Ben <ben@example.com>" [full]"#, CommitSignature.State.verified),
+        (#"gpg: Good signature from "Ben <work@example.com>" [full]\ngpg:                 aka "Ben <ben@example.com>" [unknown]"#, .signedBy("work@example.com")),
+        (#"gpg: Good signature from "Ben <work@example.com>" [ultimate]\ngpg:                 aka "Ben <ben@example.com>" [unknown]"#, .verified),
+        (#"gpg: Good signature from "Ben <work@example.com>" [ultimate]\ngpg:                 aka "Ben <ben@example.com>" [revoked]"#, .signedBy("work@example.com")),
+        (#"gpg: Good signature from "Eve <eve@example.com>" [full]\ngpg:                 aka "<ben@example.com>" [full]" [unknown]"#, .signedBy("eve@example.com")),
+        (#"gpg: Good signature from "Ben <ben@example.com>""#, .verified),
+        (#"gpgsm: Good signature from "/CN=Ben"\ngpgsm:                 aka "ben@example.com""#, .verified),
+        (#"gpgsm: Good signature from "/CN=Ben""#, .signedBy("/CN=Ben")),
+        ("", .signedBy("/CN=Ben")),
+    ])
+    func whomAKeyIsTrustedFor(said: String, state: CommitSignature.State) {
+        let output = said.replacing("\\n", with: "\n")
+        #expect(GitRepository.state(["", "G", "/CN=Ben", "ABCDEF", "", "ben@example.com", output], format: .openPGP, AllowedSigners(Data())) == state)
+    }
 }
 
 @Suite struct AllowedSignersTests {

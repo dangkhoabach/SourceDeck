@@ -114,9 +114,8 @@ extension GitRepository {
         case "G" where format == .ssh:
             return signers.covers(fingerprint: fields[3], email: email, signer: signer) ? .verified : .signedBy(signer)
         case "G":
-            // gpg names a person: "Ben Carter <ben@example.com>".
-            let address = signer.lastMatch(of: #/<([^<>]+)>/#).map { String($0.1) } ?? signer
-            return address.lowercased() == email.lowercased() ? .verified : .signedBy(address)
+            let addresses = addresses(output) ?? [address(signer)]
+            return addresses.contains { $0.lowercased() == email.lowercased() } ? .verified : .signedBy(addresses.first { $0.contains("@") } ?? signer)
         case "U": return format == .ssh && output.contains("key has expired") ? .expired : .unknownKey
         // git says "bad" for a key that was revoked or may not sign commits as
         // well; only ssh-keygen's own words tell them from a changed commit.
@@ -125,6 +124,24 @@ extension GitRepository {
         case "R": return .notAccepted
         default: return .uncheckable
         }
+    }
+
+    /// Whom a key is trusted to sign for, from what gpg and gpgsm say to
+    /// people. Of a key with several addresses git names only the first, which
+    /// need not be the trusted one, and of a certificate only the name.
+    /// - Returns: nil when no line says so.
+    private static func addresses(_ output: String) -> [String]? {
+        let lines = output.split(separator: "\n").compactMap { $0.wholeMatch(of: #/gpg(?:sm)?: +(?:Good signature from|aka) "(.*)"(?: \[(\w+)\])?/#) }
+        // A key of the user's own is trusted for all it names; gpg says so of
+        // an address added since only once it has gone over its list again.
+        let levels = ["ultimate", "full", "marginal"] + (lines.contains { $0.2 == "ultimate" } ? ["unknown"] : [])
+        let trusted = lines.filter { line in line.2.map { levels.contains(String($0)) } ?? true }
+        return trusted.isEmpty ? nil : trusted.map { address(String($0.1)) }
+    }
+
+    /// Of "Ben Carter <ben@example.com>".
+    private static func address(_ person: String) -> String {
+        person.lastMatch(of: #/<([^<>]+)>/#).map { String($0.1) } ?? person
     }
 
     // MARK: - Commits as they are stored

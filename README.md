@@ -248,10 +248,11 @@ rebuild.
 `SourceDeckCore` is a headless Swift package (git process runner,
 parsers, patch building, commit message rules, GRDB storage). Both test
 suites run on throwaway repositories with the real git and SSH keys made for
-the test. Only `gpg` is a stand-in, because a Mac doesn't come with one:
+the test. A Mac doesn't come with `gpg`, so most of its tests use a stand-in,
+and five more run with the real one where Homebrew has installed it:
 
 ```bash
-cd SourceDeckCore && swift test                                        # 361 tests
+cd SourceDeckCore && swift test                                        # 368 tests
 xcodebuild -project SourceDeck.xcodeproj -scheme SourceDeckApp test    # 93 tests
 ```
 

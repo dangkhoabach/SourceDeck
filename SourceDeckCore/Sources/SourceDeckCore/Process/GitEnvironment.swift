@@ -23,6 +23,8 @@ public struct GitEnvironment: Sendable, Equatable {
     public let pathSource: PathSource
     let home: String
     let sshAuthSock: String?
+    /// Where gpg keeps its keys, when it isn't `~/.gnupg`.
+    let gnupgHome: String?
     /// Added last to every git process. Tests point git at a throwaway
     /// config this way (`GIT_CONFIG_NOSYSTEM`, `GIT_CONFIG_GLOBAL`), so
     /// nothing they sign in with reaches the Keychain.
@@ -30,12 +32,13 @@ public struct GitEnvironment: Sendable, Equatable {
 
     public init(gitPath: String = defaultGitPath, path: String = fallbackPath, pathSource: PathSource = .fallback,
                 home: String = NSHomeDirectory(), sshAuthSock: String? = ProcessInfo.processInfo.environment["SSH_AUTH_SOCK"],
-                extraVariables: [String: String] = [:]) {
+                gnupgHome: String? = nil, extraVariables: [String: String] = [:]) {
         gitURL = URL(fileURLWithPath: gitPath)
         self.path = path
         self.pathSource = pathSource
         self.home = home
         self.sshAuthSock = sshAuthSock
+        self.gnupgHome = gnupgHome
         self.extraVariables = extraVariables
     }
 
@@ -44,12 +47,14 @@ public struct GitEnvironment: Sendable, Equatable {
     /// `.zshrc` sets up) would fail with "node: not found". Asking an
     /// interactive login shell once at launch costs ~400 ms. The same goes
     /// for an SSH agent that only the shell's profile names: without it, a
-    /// key that signs and fetches in Terminal would not in the app.
+    /// key that signs and fetches in Terminal would not in the app; and for
+    /// the folder of gpg's keys.
     public static func resolve(gitPath: String = defaultGitPath, shell: String = userShell(),
                                timeout: Duration = .seconds(5)) async -> GitEnvironment {
         if let found = await askLoginShell(shell, timeout: timeout) {
             let own = ProcessInfo.processInfo.environment["SSH_AUTH_SOCK"]
-            return GitEnvironment(gitPath: gitPath, path: found.path, pathSource: .loginShell, sshAuthSock: found.sshAuthSock ?? own)
+            return GitEnvironment(gitPath: gitPath, path: found.path, pathSource: .loginShell, sshAuthSock: found.sshAuthSock ?? own,
+                                  gnupgHome: found.gnupgHome)
         }
         return GitEnvironment(gitPath: gitPath)
     }
@@ -68,6 +73,7 @@ public struct GitEnvironment: Sendable, Equatable {
         ]
         if readOnly { env["GIT_OPTIONAL_LOCKS"] = "0" }
         if let sshAuthSock { env["SSH_AUTH_SOCK"] = sshAuthSock }
+        if let gnupgHome { env["GNUPGHOME"] = gnupgHome }
         env.merge(extraVariables) { _, extra in extra }
         return env
     }
@@ -79,7 +85,7 @@ public struct GitEnvironment: Sendable, Equatable {
 
     static let pathMarker = "__DKBSC_PATH__"
 
-    static func askLoginShell(_ shell: String, timeout: Duration) async -> (path: String, sshAuthSock: String?)? {
+    static func askLoginShell(_ shell: String, timeout: Duration) async -> (path: String, sshAuthSock: String?, gnupgHome: String?)? {
         let start = Date()
         let process = Process()
         process.executableURL = URL(fileURLWithPath: shell)
@@ -87,13 +93,14 @@ public struct GitEnvironment: Sendable, Equatable {
         // release.sh) the shell shares its terminal, and an interactive zsh
         // with job control waits to take that terminal over until the
         // timeout; from Finder there is no terminal and it made no difference.
-        process.arguments = ["-l", "-i", "+m", "-c", "printf '\(pathMarker)%s\(pathMarker)%s\(pathMarker)' \"$PATH\" \"$SSH_AUTH_SOCK\""]
+        process.arguments = ["-l", "-i", "+m", "-c", "printf '\(pathMarker)%s\(pathMarker)%s\(pathMarker)%s\(pathMarker)' \"$PATH\" \"$SSH_AUTH_SOCK\" \"$GNUPGHOME\""]
         let output = try? await ProcessRunner.run(process, stdin: nil, timeout: timeout)
         guard let output, output.exitCode == 0 else { return nil }
         let text = String(decoding: output.stdout, as: UTF8.self)
         guard let path = parseMarkedPath(text) else { return nil }
-        let socket = text.components(separatedBy: pathMarker)[2]
-        return (path, isAgent(socket, olderThan: start) ? socket : nil)
+        let values = text.components(separatedBy: pathMarker)
+        let (socket, gnupgHome) = (values[2], values.count > 3 ? values[3] : "")
+        return (path, isAgent(socket, olderThan: start) ? socket : nil, gnupgHome.isEmpty ? nil : gnupgHome)
     }
 
     /// A profile may start an agent for every shell. The one this shell just
