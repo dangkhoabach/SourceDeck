@@ -432,10 +432,11 @@ public actor GitRepository {
     }
 
     /// Lightweight without a message; annotated with one, given on stdin.
+    /// `--no-sign`: with `tag.gpgSign` on, git refuses a tag with no message.
     public func createTag(_ name: String, at oid: String, message: String = "") async throws -> OperationOutput {
         try Self.requireArgument(name)
         try Self.requireArgument(oid)
-        if message.isEmpty { return try await write(["tag", name, oid]) }
+        if message.isEmpty { return try await write(["tag", "--no-sign", name, oid]) }
         return try await write(["tag", "-a", name, "-F", "-", oid], stdin: Data(message.utf8))
     }
 

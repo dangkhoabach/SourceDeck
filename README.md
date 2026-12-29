@@ -216,7 +216,7 @@ parsers, patch building, commit message rules, GRDB storage). Both test
 suites run on throwaway repositories with the real git — nothing is mocked:
 
 ```bash
-cd SourceDeckCore && swift test                                        # 259 tests
+cd SourceDeckCore && swift test                                        # 260 tests
 xcodebuild -project SourceDeck.xcodeproj -scheme SourceDeckApp test    # 73 tests
 ```
 

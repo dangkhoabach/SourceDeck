@@ -133,6 +133,23 @@ import Testing
         await #expect(throws: GitRepositoryError.self) { try await repo.repository.createTag("x", at: "--all") }
     }
 
+    /// `tag.gpgSign` asks for a message, which a lightweight tag has none of.
+    @Test func aLightweightTagIsMadeWhenTagsAreSigned() async throws {
+        let repo = try await TempRepository()
+        try repo.write("a.txt", "1\n")
+        try await repo.commitAll("one")
+        let one = try #require(try await repo.repository.log(limit: 1).first)
+        try await repo.run("config", "tag.gpgSign", "true")
+        try await repo.run("config", "gpg.program", "/nonexistent/gpg")
+
+        _ = try await repo.repository.createTag("light", at: one.oid)
+        #expect(try await repo.run("cat-file", "-t", "light") == "commit\n")
+        // One with a message is still signed: here that fails, with no gpg.
+        await #expect(throws: GitCommandError.self) {
+            try await repo.repository.createTag("notes", at: one.oid, message: "First release")
+        }
+    }
+
     @Test func cherryPickCommitsWithTheMessageAndAConflictStopsInProgress() async throws {
         let repo = try await TempRepository()
         try repo.write("a.txt", "a\n")
