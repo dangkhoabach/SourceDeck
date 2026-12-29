@@ -77,7 +77,9 @@ if [ "$VERSION" != "$CURRENT_VERSION" ] &&
 fi
 
 echo "==> Testing SourceDeckCore"
-(cd SourceDeckCore && swift test)
+# One test at a time, as on CI: all at once, a test that waits for a login shell or
+# for git runs out of time on a busy Mac.
+(cd SourceDeckCore && swift test --no-parallel)
 
 echo "==> Testing SourceDeckApp"
 xcodebuild test -project "$PROJECT" -scheme "$SCHEME" -destination "platform=macOS" -quiet

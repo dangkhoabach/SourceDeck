@@ -83,7 +83,7 @@ The version goes into both `CFBundleShortVersionString` and
 the current one is refused). Before that, the Sparkle key in the Keychain
 is checked against `SUPublicEDKey`. Then, in order:
 
-1. `swift test` for `SourceDeckCore`, then the app's tests — a failure
+1. `swift test --no-parallel` for `SourceDeckCore`, then the app's tests — a failure
    stops the release before anything is built.
 2. Release build with the local certificate, universal (arm64 + x86_64), in a
    temporary DerivedData folder that is removed afterwards.
