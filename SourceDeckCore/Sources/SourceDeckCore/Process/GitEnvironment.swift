@@ -42,11 +42,14 @@ public struct GitEnvironment: Sendable, Equatable {
     /// An app started from Finder inherits launchd's minimal PATH, not the
     /// shell's, so a hook calling `node` (installed through nvm, which only
     /// `.zshrc` sets up) would fail with "node: not found". Asking an
-    /// interactive login shell once at launch costs ~400 ms.
+    /// interactive login shell once at launch costs ~400 ms. The same goes
+    /// for an SSH agent that only the shell's profile names: without it, a
+    /// key that signs and fetches in Terminal would not in the app.
     public static func resolve(gitPath: String = defaultGitPath, shell: String = userShell(),
                                timeout: Duration = .seconds(5)) async -> GitEnvironment {
-        if let path = await loginShellPath(shell: shell, timeout: timeout) {
-            return GitEnvironment(gitPath: gitPath, path: path, pathSource: .loginShell)
+        if let found = await askLoginShell(shell, timeout: timeout) {
+            let own = ProcessInfo.processInfo.environment["SSH_AUTH_SOCK"]
+            return GitEnvironment(gitPath: gitPath, path: found.path, pathSource: .loginShell, sshAuthSock: found.sshAuthSock ?? own)
         }
         return GitEnvironment(gitPath: gitPath)
     }
@@ -76,17 +79,33 @@ public struct GitEnvironment: Sendable, Equatable {
 
     static let pathMarker = "__DKBSC_PATH__"
 
-    static func loginShellPath(shell: String, timeout: Duration) async -> String? {
+    static func askLoginShell(_ shell: String, timeout: Duration) async -> (path: String, sshAuthSock: String?)? {
+        let start = Date()
         let process = Process()
         process.executableURL = URL(fileURLWithPath: shell)
         // `+m`: no job control. Started from Terminal (`swift test`,
         // release.sh) the shell shares its terminal, and an interactive zsh
         // with job control waits to take that terminal over until the
         // timeout; from Finder there is no terminal and it made no difference.
-        process.arguments = ["-l", "-i", "+m", "-c", "printf '\(pathMarker)%s\(pathMarker)' \"$PATH\""]
+        process.arguments = ["-l", "-i", "+m", "-c", "printf '\(pathMarker)%s\(pathMarker)%s\(pathMarker)' \"$PATH\" \"$SSH_AUTH_SOCK\""]
         let output = try? await ProcessRunner.run(process, stdin: nil, timeout: timeout)
         guard let output, output.exitCode == 0 else { return nil }
-        return parseMarkedPath(String(decoding: output.stdout, as: UTF8.self))
+        let text = String(decoding: output.stdout, as: UTF8.self)
+        guard let path = parseMarkedPath(text) else { return nil }
+        let socket = text.components(separatedBy: pathMarker)[2]
+        return (path, isAgent(socket, olderThan: start) ? socket : nil)
+    }
+
+    /// A profile may start an agent for every shell. The one this shell just
+    /// started has no key, so it must not take the place of the app's own;
+    /// neither must one that is gone. One the app may not look at is used:
+    /// the agent of another app can sit in that app's own container.
+    private static func isAgent(_ socket: String, olderThan start: Date) -> Bool {
+        guard !socket.isEmpty else { return false }
+        var info = stat()
+        guard stat(socket, &info) == 0 else { return errno != ENOENT }
+        let created = Double(info.st_birthtimespec.tv_sec) + Double(info.st_birthtimespec.tv_nsec) / 1e9
+        return created < start.timeIntervalSince1970
     }
 
     /// An interactive shell may print a banner or warnings around the value,

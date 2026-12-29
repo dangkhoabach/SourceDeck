@@ -163,6 +163,29 @@ import Testing
         #expect(model.history.commits.map(\.message) == ["+ Initial +\n - Start"])
     }
 
+    /// What was written and what was staged wait for the next try.
+    @Test func aCommitThatCannotBeSignedKeepsItsMessage() async throws {
+        let (model, url, _) = try await makeModel()
+        defer { try? FileManager.default.removeItem(at: url) }
+        try write("hello\n", to: "README.md", in: url)
+        for setting in [["gpg.format", "ssh"], ["user.signingkey", url.path + "/no-such-key.pub"], ["commit.gpgsign", "true"]] {
+            _ = try await git.run(["config"] + setting, in: url)
+        }
+        await model.refresh()
+        await model.workingCopy.stage(model.workingCopy.entries(.unstaged))
+        let draft = CommitDraft(keyword: .initial, lines: [.init(text: "Start")])
+        model.composer.draft = draft
+        await model.composer.commit(push: false)
+        #expect((model.operationError as? GitCommandError)?.kind == .signing(.keyFileMissing))
+        #expect(model.composer.draft == draft)
+        #expect(model.status?.head.isUnborn == true)
+        #expect(model.status?.entries.map(\.hasStagedChange) == [true])
+
+        _ = try await git.run(["config", "commit.gpgsign", "false"], in: url)
+        await model.composer.commit(push: false)
+        #expect(model.operationError == nil && model.composer.draft.isEmpty)
+    }
+
     @Test func trashServiceMovesFilesAndSkipsMissingOnes() throws {
         let root = URL(fileURLWithPath: realpath(NSTemporaryDirectory(), nil).map { String(cString: $0) } ?? NSTemporaryDirectory())
         let name = "dkbsc-test-trash-\(UUID().uuidString).txt"

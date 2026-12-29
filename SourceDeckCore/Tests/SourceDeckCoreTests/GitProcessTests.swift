@@ -81,6 +81,23 @@ import Testing
         #expect(ContinuousClock.now - start < .seconds(3))
     }
 
+    /// A hook, ssh or the program that signs: whatever the command started
+    /// holds its output pipes open, and is stopped with it.
+    @Test(arguments: [true, false])
+    func whatTheProcessStartedIsStoppedToo(byTimeout: Bool) async throws {
+        let marker = "3\(Int.random(in: 10_000...99_999))"
+        let start = ContinuousClock.now
+        let task = Task { try await ProcessRunner.run(shell("sleep \(marker); true"), stdin: nil, timeout: byTimeout ? .milliseconds(300) : .seconds(30)) }
+        if !byTimeout {
+            try await Task.sleep(for: .milliseconds(300))
+            task.cancel()
+        }
+        await #expect(throws: (any Error).self) { try await task.value }
+        #expect(ContinuousClock.now - start < .seconds(3))
+        let left = try await ProcessRunner.run(shell("ps -Ao command | grep -c '^sleep \(marker)'"), stdin: nil, timeout: .seconds(10))
+        #expect(String(decoding: left.stdout, as: UTF8.self) == "0\n")
+    }
+
     @Test func timeoutStillFiresWhileManyProcessesRun() async throws {
         // 80 running processes used to hold 160 dispatch threads in blocking
         // reads, past the 64 the global queues allow, so this timer waited
@@ -139,6 +156,50 @@ import Testing
         let env = await GitEnvironment.resolve()
         #expect(env.pathSource == .loginShell)
         #expect(env.path.split(separator: ":").contains("/usr/bin"))
+    }
+
+    /// A shell whose profile names an agent, standing in for the real one.
+    private func shell(settingAgent line: String, in folder: URL) throws -> String {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let shell = folder.appendingPathComponent("shell")
+        // Called as: shell -l -i +m -c <command>.
+        try Data("#!/bin/sh\n\(line)\nexec /bin/sh -c \"$5\"\n".utf8).write(to: shell)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: shell.path)
+        return shell.path
+    }
+
+    @Test func theAgentTheProfileNamesIsUsed() async throws {
+        let box = try await SigningSandbox()
+        try await box.startAgent()
+        let shell = try shell(settingAgent: "export SSH_AUTH_SOCK='\(box.socket)'", in: box.home)
+        #expect(await GitEnvironment.resolve(shell: shell).sshAuthSock == box.socket)
+
+        // Often a link that stays the same, to a socket that doesn't.
+        let link = box.home.appendingPathComponent("link").path
+        try FileManager.default.createSymbolicLink(atPath: link, withDestinationPath: box.socket)
+        let linked = try self.shell(settingAgent: "export SSH_AUTH_SOCK='\(link)'", in: box.home)
+        #expect(await GitEnvironment.resolve(shell: linked).sshAuthSock == link)
+
+        // Another app's folder, which this one may not look into.
+        let closed = box.home.appendingPathComponent("closed")
+        try FileManager.default.createDirectory(at: closed, withIntermediateDirectories: false, attributes: [.posixPermissions: 0])
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: closed.path) }
+        let hidden = try self.shell(settingAgent: "export SSH_AUTH_SOCK='\(closed.path)/agent'", in: box.home)
+        #expect(await GitEnvironment.resolve(shell: hidden).sshAuthSock == closed.path + "/agent")
+    }
+
+    /// One that isn't there, and one the profile starts anew for each shell.
+    @Test func anAgentWithoutAnyKeyDoesNotReplaceTheAppsOwn() async throws {
+        let box = try await SigningSandbox(), own = ProcessInfo.processInfo.environment["SSH_AUTH_SOCK"]
+        for line in ["export SSH_AUTH_SOCK=/nonexistent/agent", "unset SSH_AUTH_SOCK",
+                     "eval $(/usr/bin/ssh-agent -a '\(box.socket)') >/dev/null; echo $SSH_AGENT_PID > '\(box.home.path)/pid'"] {
+            let environment = await GitEnvironment.resolve(shell: try shell(settingAgent: line, in: box.home))
+            #expect(environment.pathSource == .loginShell)
+            #expect(environment.sshAuthSock == own)
+        }
+        let pid = try #require(Int32(try String(contentsOf: box.home.appendingPathComponent("pid"), encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
+        #expect(FileManager.default.fileExists(atPath: box.socket))
+        kill(pid, SIGTERM)
     }
 
     @Test func brokenShellFallsBackToTheFixedPath() async {

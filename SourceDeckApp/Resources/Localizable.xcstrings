@@ -7077,6 +7077,96 @@
           }
         }
       }
+    },
+    "Signing is on, but git has no key to sign with. Set user.signingkey for this repository." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang bật ký nhưng git chưa có khoá để ký. Hãy đặt user.signingkey cho repository này."
+          }
+        }
+      }
+    },
+    "The signing key in git's settings isn't there, or isn't an SSH key. Check user.signingkey." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không tìm thấy khoá ký ghi trong cài đặt của git, hoặc đó không phải SSH key. Hãy kiểm tra user.signingkey."
+          }
+        }
+      }
+    },
+    "The signing key has a passphrase and isn't in the SSH agent. Load it with ssh-add in Terminal, then try again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khoá ký có passphrase và chưa nằm trong SSH agent. Hãy nạp khoá bằng ssh-add trong Terminal rồi thử lại."
+          }
+        }
+      }
+    },
+    "Only the public half of the signing key is here, and the SSH agent doesn't have the private one. Open the app that keeps it, or load it with ssh-add, then try again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máy chỉ có phần công khai của khoá ký, còn SSH agent không có phần riêng. Hãy mở app đang giữ khoá, hoặc nạp khoá bằng ssh-add, rồi thử lại."
+          }
+        }
+      }
+    },
+    "Other users of this Mac can read the signing key, so ssh won't use it. Run chmod 600 on the key file in Terminal, then try again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Người dùng khác trên máy đọc được khoá ký nên ssh không dùng khoá này. Hãy chạy chmod 600 cho file khoá trong Terminal rồi thử lại."
+          }
+        }
+      }
+    },
+    "The SSH agent refused to sign. Approve the request when it asks, then try again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH agent từ chối ký. Hãy chấp nhận khi agent hỏi rồi thử lại."
+          }
+        }
+      }
+    },
+    "git can't find %@, which it needs to sign. Install it, or change git's signing settings." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git không tìm thấy %@ để ký. Hãy cài chương trình này, hoặc đổi cài đặt ký của git."
+          }
+        }
+      }
+    },
+    "gpg couldn't sign. Its own message says why." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gpg không ký được. Lý do nằm trong thông báo của gpg."
+          }
+        }
+      }
+    },
+    "Signing with an SSH key needs git 2.34 or later." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ký bằng SSH key cần git 2.34 trở lên."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

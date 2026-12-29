@@ -30,6 +30,8 @@ public struct GitCommandError: Error, Sendable, Equatable {
         case conflict
         case patchDoesNotApply
         case branchNotFullyMerged
+        /// git was told to sign and couldn't, so nothing was committed.
+        case signing(SigningFailure)
         case notARepository
         case other
     }
@@ -83,7 +85,8 @@ enum GitErrorClassifier {
     ]
 
     static func classify(_ output: String) -> GitCommandError.Kind {
-        rules.first { _, patterns in patterns.contains { output.contains($0) } }?.0 ?? .other
+        if let failure = SigningFailure.find(in: output) { return .signing(failure) }
+        return rules.first { _, patterns in patterns.contains { output.contains($0) } }?.0 ?? .other
     }
 
     /// From "could not read Username for '<url>'" (nothing saved),

@@ -80,6 +80,7 @@ enum GitErrorText {
             case .patchDoesNotApply: "The change no longer matches the file. Refresh and try again."
             case .branchNotFullyMerged: "This branch has commits that aren't merged anywhere else, so it was kept."
             case .notARepository: "This folder is not a git repository any more."
+            case .signing(let failure): hint(for: failure)
             case .other: "git reported an error."
             }
         case ConflictError.changedMeanwhile: "This conflict changed outside SourceDeck, so nothing was written. Look at it again."
@@ -98,6 +99,21 @@ enum GitErrorText {
         case GitError.launchFailed: "git couldn't be started."
         case is CancellationError: "Stopped before it finished."
         default: "Something went wrong."
+        }
+    }
+
+    /// Signing failed: what to do so that it works.
+    static func hint(for failure: SigningFailure) -> LocalizedStringResource {
+        switch failure {
+        case .noKey: "Signing is on, but git has no key to sign with. Set user.signingkey for this repository."
+        case .keyFileMissing: "The signing key in git's settings isn't there, or isn't an SSH key. Check user.signingkey."
+        case .keyNeedsPassphrase: "The signing key has a passphrase and isn't in the SSH agent. Load it with ssh-add in Terminal, then try again."
+        case .keyNotInAgent: "Only the public half of the signing key is here, and the SSH agent doesn't have the private one. Open the app that keeps it, or load it with ssh-add, then try again."
+        case .keyFileReadableByOthers: "Other users of this Mac can read the signing key, so ssh won't use it. Run chmod 600 on the key file in Terminal, then try again."
+        case .refusedByAgent: "The SSH agent refused to sign. Approve the request when it asks, then try again."
+        case .programMissing(let program): "git can't find \(program), which it needs to sign. Install it, or change git's signing settings."
+        case .programFailed: "gpg couldn't sign. Its own message says why."
+        case .gitTooOld: "Signing with an SSH key needs git 2.34 or later."
         }
     }
 

@@ -72,6 +72,9 @@ public actor GitRepository {
 
     static let localTimeout = Duration.seconds(30)
     static let networkTimeout = Duration.seconds(120)
+    /// The SSH agent may wait for a touch, or for a passphrase in a window of
+    /// its own.
+    static let signingTimeout = Duration.seconds(120)
     /// A large repository takes minutes; the user can cancel any time.
     static let cloneTimeout = Duration.seconds(3600)
     static let lockRetryDelay = Duration.milliseconds(300)
@@ -138,6 +141,13 @@ public actor GitRepository {
 
     public func branches() async throws -> [Branch] {
         BranchParser.parse(try await run(BranchParser.arguments, readOnly: true).stdout)
+    }
+
+    /// What git will do about signatures here, and what stands in the way.
+    public func signingStatus() async throws -> SigningStatus {
+        var status = SigningStatus.parse(try await run(SigningStatus.arguments, readOnly: true, allowedExitCodes: [0, 1]).stdout)
+        status.problem = status.findProblem(environment: git.environment, root: root, version: await version())
+        return status
     }
 
     public func tags() async throws -> [Tag] {
@@ -390,7 +400,7 @@ public actor GitRepository {
     /// leading spaces of the git-rule format and lines starting with "#".
     /// Hooks run.
     public func commit(_ message: String, amend: Bool = false) async throws -> OperationOutput {
-        try await write(["commit", "-F", "-", "--cleanup=whitespace"] + (amend ? ["--amend"] : []), stdin: Data(message.utf8))
+        try await write(["commit", "-F", "-", "--cleanup=whitespace"] + (amend ? ["--amend"] : []), stdin: Data(message.utf8), signedWhen: \.signsCommits)
     }
 
     public func fetch() async throws -> OperationOutput {
@@ -437,7 +447,7 @@ public actor GitRepository {
         try Self.requireArgument(name)
         try Self.requireArgument(oid)
         if message.isEmpty { return try await write(["tag", "--no-sign", name, oid]) }
-        return try await write(["tag", "-a", name, "-F", "-", oid], stdin: Data(message.utf8))
+        return try await write(["tag", "-a", name, "-F", "-", oid], stdin: Data(message.utf8), signedWhen: \.signsTags)
     }
 
     /// `commit` applied on top of HEAD as a new commit with its message.
@@ -445,7 +455,7 @@ public actor GitRepository {
     /// to abort (git 2.54). A conflict stops with `CHERRY_PICK_HEAD`.
     public func cherryPick(_ commit: Commit) async throws -> OperationOutput {
         try Self.requireArgument(commit.oid)
-        return try await write(["cherry-pick"] + (commit.isMerge ? ["-m", "1"] : []) + [commit.oid])
+        return try await write(["cherry-pick"] + (commit.isMerge ? ["-m", "1"] : []) + [commit.oid], signedWhen: \.signsCommits)
     }
 
     /// Fast-forward only when it can; otherwise the merge is staged and not
@@ -555,6 +565,20 @@ public actor GitRepository {
     private func write(_ arguments: [String], stdin: Data? = nil, timeout: Duration = localTimeout) async throws -> OperationOutput {
         let result = try await queued { try await self.runWrite(arguments, stdin: stdin, timeout: timeout) }
         return OperationOutput(stdout: result.stdoutText, stderr: result.stderr)
+    }
+
+    /// A write git may sign. It gets the longer timeout only where signing is
+    /// on, so that a stuck hook doesn't hold the queue four times as long.
+    private func write(_ arguments: [String], stdin: Data? = nil, signedWhen signs: KeyPath<SigningStatus, Bool> & Sendable) async throws -> OperationOutput {
+        let result = try await queued {
+            try await self.runWrite(arguments, stdin: stdin, timeout: self.timeout(signedWhen: signs))
+        }
+        return OperationOutput(stdout: result.stdoutText, stderr: result.stderr)
+    }
+
+    func timeout(signedWhen signs: KeyPath<SigningStatus, Bool> & Sendable) async -> Duration {
+        guard let config = try? await run(SigningStatus.arguments, readOnly: true, allowedExitCodes: [0, 1]).stdout else { return Self.localTimeout }
+        return SigningStatus.parse(config)[keyPath: signs] ? Self.signingTimeout : Self.localTimeout
     }
 
     /// One turn in the queue, for a write that takes several commands: no
