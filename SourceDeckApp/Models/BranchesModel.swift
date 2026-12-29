@@ -148,10 +148,62 @@ final class BranchesModel {
         }
     }
 
-    func drop(_ stash: Stash) async {
-        await model.write("git stash drop \(stash.ref)", logsSuccess: true) { [repository = model.repository] in
-            try await repository.stashDrop(stash)
+    // MARK: - One file of a stash
+
+    /// How applying one file of a stash ended, said in the sheet it was
+    /// asked in.
+    enum FileResult {
+        /// With the patch that takes it back.
+        case applied(Data)
+        case merged
+        case failed(Error, merge: Merge? = nil)
+    }
+
+    /// Whether a file that can't be applied can be merged instead.
+    enum Merge { case now, afterCommit }
+
+    /// To the working copy, beside what is there; the stash stays.
+    func applyFile(_ file: CommitFileChange, from commit: String) async -> FileResult {
+        var patch = Data()
+        let error = await writeQuietly("git apply (\(file.path))") { patch = try await $0.applyStashedFile(file, from: commit) }
+        guard let error else { return .applied(patch) }
+        // git merges only into files without uncommitted changes.
+        let paths = [file.path, file.originalPath]
+        let isEdited = model.status?.entries.contains { paths.contains($0.path) || $0.originalPath.map(paths.contains) == true } != false
+        guard error as? StashError == .otherChanges else { return .failed(error) }
+        return .failed(error, merge: isEdited ? .afterCommit : .now)
+    }
+
+    /// Three ways, for a file the stash's changes don't fit any more. What
+    /// can't be merged is a conflict, opened in Working Copy.
+    func mergeFile(_ file: CommitFileChange, from commit: String) async -> FileResult {
+        let error = await writeQuietly("git apply --3way (\(file.path))") { try await $0.applyStashedFile(file, from: commit, merging: true) }
+        if let error { return .failed(error) }
+        if let conflict = model.status?.entries.first(where: { $0.isConflict && [file.path, file.originalPath].contains($0.path) }) {
+            model.inspection = nil
+            model.tab = .workingCopy
+            model.workingCopy.selection = [.init(area: .conflicted, path: conflict.path)]
         }
+        return .merged
+    }
+
+    /// - Returns: why it couldn't be.
+    func undoFile(_ file: CommitFileChange, patch: Data) async -> Error? {
+        await writeQuietly("git apply --reverse (\(file.path))") { try await $0.undoStashedFile(patch) }
+    }
+
+    /// A write whose failure is returned, not put on the banner behind the sheet.
+    private func writeQuietly(_ command: String, _ body: (GitRepository) async throws -> Void) async -> Error? {
+        var failure: Error?
+        let succeeded = await model.write(command, logsSuccess: true) { [repository = model.repository] in
+            do { try await body(repository) } catch {
+                failure = error
+                throw error
+            }
+            return OperationOutput()
+        }
+        if !succeeded { model.dismissOperationError() }
+        return failure
     }
 
     /// The branch name without its remote: "origin/feature/x" → "feature/x".

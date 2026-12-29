@@ -39,6 +39,15 @@ final class WorkingCopyModel {
         let includingStaged: Bool
     }
 
+    /// A stash of the chosen files, waiting for its name.
+    struct StashRequest: Identifiable {
+        let id = UUID()
+        let plan: StashPlan
+        /// One of them is staged in part, or staged and edited again.
+        let hasBothParts: Bool
+        let hasStagedRename: Bool
+    }
+
     unowned let model: RepositoryModel
     var selection: Set<Row> = []
     var search = ""
@@ -56,6 +65,7 @@ final class WorkingCopyModel {
     /// (line mode). Cleared whenever that diff changes.
     var selectedLines: [Int: Set<Int>] = [:]
     var discardRequest: DiscardRequest?
+    var stashRequest: StashRequest?
     /// Folders closed in the tree layout, per list: the same folder can be
     /// open under Staged and closed under Changes.
     var collapsedFolders: [Area: Set<String>] = [:]
@@ -135,6 +145,24 @@ final class WorkingCopyModel {
         } else if !unstaged.isEmpty {
             discardRequest = DiscardRequest(entries: unstaged, includingStaged: false)
         }
+    }
+
+    /// What stashing these rows takes, or why it can't be done
+    /// (`StashPlan.Block`). A partly staged file goes whole, whichever of its
+    /// rows is chosen.
+    func stashRequest(_ rows: Set<Row>) -> Result<StashRequest, Error> {
+        guard let status = model.status else { return .failure(StashPlan.Block.nothingToStash(nil)) }
+        return Result {
+            let plan = try model.repository.stashPlan(status, chosen: Set(rows.map(\.path)))
+            let files = Set(plan.files), entries = status.entries.filter { files.contains($0.path) }
+            return StashRequest(plan: plan, hasBothParts: entries.contains { $0.hasStagedChange && $0.hasUnstagedChange },
+                                hasStagedRename: entries.contains { $0.index == .renamed })
+        }
+    }
+
+    func stash(_ request: StashRequest, name: String) async {
+        selection = []
+        await model.stash(request.plan.files, message: name.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     /// Files git would delete for good go to the Trash first:

@@ -29,6 +29,7 @@ public struct StatusEntry: Sendable, Equatable, Identifiable {
     public let isConflict: Bool
     /// The versions git keeps of a conflicted file.
     public let conflict: ConflictStages?
+    public let isSubmodule: Bool
 
     public var id: String { path }
     public var isUntracked: Bool { index == .untracked }
@@ -36,13 +37,14 @@ public struct StatusEntry: Sendable, Equatable, Identifiable {
     public var hasUnstagedChange: Bool { isUntracked || (!isConflict && workTree != .unmodified) }
 
     public init(path: String, originalPath: String? = nil, index: FileChange, workTree: FileChange, isConflict: Bool = false,
-                conflict: ConflictStages? = nil) {
+                conflict: ConflictStages? = nil, isSubmodule: Bool = false) {
         self.path = path
         self.originalPath = originalPath
         self.index = index
         self.workTree = workTree
         self.isConflict = isConflict
         self.conflict = conflict
+        self.isSubmodule = isSubmodule
     }
 }
 

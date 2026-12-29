@@ -20,6 +20,10 @@ struct RepositoryView: View {
                                showLog: { showsLog = true }, dismiss: model.dismissOperationError)
                     .padding([.horizontal, .bottom], 12)
             }
+            if let notice = model.notice {
+                NoticeStrip(notice: notice, undo: { Task { await model.undoNotice() } }, dismiss: model.dismissNotice)
+                    .padding([.horizontal, .bottom], 12)
+            }
             if !model.folderExists {
                 ContentUnavailableView {
                     Label("The folder was moved or deleted", systemImage: "folder.badge.questionmark")
@@ -56,10 +60,10 @@ struct RepositoryView: View {
                 case .blame(let path, let commit):
                     BlameSheet(model: model, path: path, commit: commit)
                 case .stash(let stash):
-                    ChangesSheet(model: model, title: Text(verbatim: stash.message)) { [repository = model.repository] in
+                    ChangesSheet(model: model, title: Text(verbatim: stash.message), appliesFiles: true) { [repository = model.repository] in
                         let files = try await repository.stashFiles(stash)
                         let untracked = GitRepository.untrackedRevision(of: stash)
-                        return files.tracked.map { .init(file: $0, area: .commit(stash.ref)) }
+                        return files.tracked.map { .init(file: $0, area: .commit(stash.oid)) }
                             + files.untracked.map { .init(file: $0, area: .commit(untracked)) }
                     }
                 case .compare(let file, let commit):

@@ -101,10 +101,11 @@ import Testing
     }
 
     @Test func recordedStashList() {
-        let raw = "stash@{0}\u{1f}WIP on main: 1bdcf16 Merge branch 'feature'\u{1f}2026-10-08T19:54:48+07:00\0stash@{1}\u{1f}On main: my stash\u{1f}2026-10-08T19:54:48+07:00\0"
+        let raw = "stash@{0}\u{1f}WIP on main: 1bdcf16 Merge branch 'feature'\u{1f}2026-10-08T19:54:48+07:00\u{1f}1c66a01\0stash@{1}\u{1f}On main: my stash\u{1f}2026-10-08T19:54:48+07:00\u{1f}4aec3fe\0"
         let stashes = StashParser.parse(Data(raw.utf8))
         #expect(stashes.map(\.ref) == ["stash@{0}", "stash@{1}"])
         #expect(stashes[1].message == "On main: my stash")
+        #expect(stashes.map(\.oid) == ["1c66a01", "4aec3fe"])
     }
 
     @Test(arguments: [

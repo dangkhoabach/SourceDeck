@@ -322,12 +322,12 @@ public actor GitRepository {
         let untracked = Self.untrackedRevision(of: stash)
         let hasUntracked = try await run(["rev-parse", "--quiet", "--verify", untracked], readOnly: true,
                                          allowedExitCodes: [0, 1]).succeeded
-        return (try await commitFiles(stash.ref), hasUntracked ? try await commitFiles(untracked) : [])
+        return (try await commitFiles(stash.oid), hasUntracked ? try await commitFiles(untracked) : [])
     }
 
     /// `git stash push --include-untracked` keeps untracked files in the
     /// stash's third parent, a commit of only them.
-    public static func untrackedRevision(of stash: Stash) -> String { stash.ref + "^3" }
+    public static func untrackedRevision(of stash: Stash) -> String { stash.oid + "^3" }
 
     /// nil when the repository has no remote of that name.
     public func remoteURL(_ name: String = "origin") async throws -> RemoteURL? {
@@ -495,10 +495,6 @@ public actor GitRepository {
         try await write(["stash", "pop", stash.ref])
     }
 
-    public func stashDrop(_ stash: Stash) async throws -> OperationOutput {
-        try await write(["stash", "drop", stash.ref])
-    }
-
     /// The opposite of `commit`'s changes, staged and not committed: the
     /// app's commits go through the composer (git-rule), never git's
     /// `Revert "…"`. Leaves `REVERT_HEAD`, which the commit clears; a
@@ -573,12 +569,13 @@ public actor GitRepository {
         return try await operation.value
     }
 
-    /// One command of a write, inside its turn.
+    /// One command of a write, inside its turn. A stash that was saved before
+    /// git met the lock isn't tried again: that would save a second one.
     @discardableResult
     func runWrite(_ arguments: [String], stdin: Data? = nil, timeout: Duration = localTimeout) async throws -> GitResult {
         do {
             return try await run(arguments, stdin: stdin, readOnly: false, timeout: timeout)
-        } catch let error as GitCommandError where error.kind == .indexLocked {
+        } catch let error as GitCommandError where error.kind == .indexLocked && !error.output.contains(Self.stashSaved) {
             try await Task.sleep(for: Self.lockRetryDelay)
             return try await run(arguments, stdin: stdin, readOnly: false, timeout: timeout)
         }

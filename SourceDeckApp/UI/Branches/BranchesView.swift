@@ -127,9 +127,9 @@ struct BranchesView: View {
         .confirmationDialog("Drop “\(dropping?.message ?? "")”?",
                             isPresented: Binding(get: { dropping != nil }, set: { if !$0 { dropping = nil } }),
                             presenting: dropping) { stash in
-            Button("Drop", role: .destructive) { Task { await branches.drop(stash) } }
+            Button("Drop", role: .destructive) { Task { await branches.model.drop(stash) } }
         } message: { _ in
-            Text("The stashed changes are thrown away. This can't be undone.")
+            Text("The stash leaves the list. It can be put back until git clears it out, about two weeks.")
         }
     }
 

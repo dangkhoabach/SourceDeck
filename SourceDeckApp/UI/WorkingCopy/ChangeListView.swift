@@ -9,6 +9,7 @@ import SwiftUI
 struct ChangeListView: View {
     @Bindable var workingCopy: WorkingCopyModel
     @AppStorage(AppSettings.fileListLayoutKey) private var layout = FileListLayout.list
+    @State private var stashName = ""
     @FocusState private var searchFocused: Bool
     @FocusState private var listFocused: Bool
 
@@ -45,6 +46,15 @@ struct ChangeListView: View {
             } else {
                 Text("Unstaged changes are thrown away. New files go to the Trash; the rest can't be undone.")
             }
+        }
+        .alert(workingCopy.stashRequest.map { StashText.title($0.plan) } ?? Text(verbatim: ""),
+               isPresented: Binding(get: { workingCopy.stashRequest != nil }, set: { if !$0 { workingCopy.stashRequest = nil } }),
+               presenting: workingCopy.stashRequest) { request in
+            TextField(request.plan.defaultName, text: $stashName)
+            Button("Stash") { Task { await workingCopy.stash(request, name: stashName) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { request in
+            Text(verbatim: StashText.explanation(request))
         }
     }
 
@@ -190,6 +200,16 @@ struct ChangeListView: View {
             Button("Reopen the Conflict") { Task { await workingCopy.model.reopenConflict(staged[0].path) } }
         }
         if !staged.isEmpty || !unstaged.isEmpty {
+            switch workingCopy.stashRequest(rows.filter { $0.area != .conflicted }) {
+            case .success(let request):
+                Button {
+                    stashName = ""
+                    workingCopy.stashRequest = request
+                } label: { StashText.menuTitle(request.plan) }
+            case .failure(let error):
+                // The reason where the item would be: a disabled menu item has no tooltip.
+                Button("Stash Files (\(StashText.reason(error)))") {}.disabled(true)
+            }
             Button("Discard Changes…", role: .destructive) { workingCopy.requestDiscard(rows) }
         }
         if !all.isEmpty {

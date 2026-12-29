@@ -30,6 +30,12 @@ final class RepositoryModel: Identifiable {
         }
     }
 
+    /// Something just done that one click takes back.
+    enum Notice {
+        case stashed(SelectedStash)
+        case dropped(Stash)
+    }
+
     enum RemoteOperation {
         case fetch, pull, push
 
@@ -62,6 +68,8 @@ final class RepositoryModel: Identifiable {
     private(set) var lastFetch: Date?
     /// The last failed write or remote operation, until the next one succeeds.
     private(set) var operationError: Error?
+    /// Until it is closed or something else is written.
+    private(set) var notice: Notice?
     /// The languages of the files at HEAD, as GitHub counts them; nil until
     /// first read. Read again only when HEAD moves.
     private(set) var languages: [LanguageShare]?
@@ -86,6 +94,11 @@ final class RepositoryModel: Identifiable {
     @ObservationIgnored private var languagesHead: String?
     @ObservationIgnored private var languagesTask: Task<Void, Never>?
     @ObservationIgnored private var writesInFlight = 0
+    /// Stashes of chosen files, or their undoing, running now and finished.
+    /// A status read during one has other files' staged changes set aside.
+    @ObservationIgnored private var stashing = (running: 0, finished: 0)
+    /// It failed, and would again: not tried at every refresh.
+    @ObservationIgnored private var cannotRestoreStaging = false
     @ObservationIgnored private var waitingForRefresh: [CheckedContinuation<Void, Never>] = []
     @ObservationIgnored private var watchFilter: WatchFilter?
     @ObservationIgnored private var watchRefresh: Task<Void, Never>?
@@ -180,8 +193,12 @@ final class RepositoryModel: Identifiable {
             return
         }
         do {
+            await restoreInterruptedStash()
+            let finished = stashing.finished
             async let commits = repository.log(limit: 1)
             let status = try await repository.status()
+            // The write itself refreshes when it ends.
+            guard stashing == (0, finished) else { return }
             // Together, so a conflict is never on screen without its sides.
             conflicts = await readConflicts(status)
             self.status = status
@@ -197,6 +214,20 @@ final class RepositoryModel: Identifiable {
             }
         } catch {
             refreshError = error
+        }
+    }
+
+    /// What a stash had set aside when the app or git ended in the middle of
+    /// it is staged again, before the status is read.
+    private func restoreInterruptedStash() async {
+        let journal = conflictStore.stagingJournal(repository: id), command = "git update-index --index-info"
+        guard !cannotRestoreStaging, stashing.running == 0, FileManager.default.fileExists(atPath: journal.path) else { return }
+        do {
+            guard try await repository.restoreInterruptedStash(journal: journal) else { return }
+            log.finish(log.start(repository: record.name, command: command), output: OperationOutput(stdout: String(localized: "Stashing files was interrupted. What was staged is staged again.", bundle: AppLocale.bundle)))
+        } catch {
+            cannotRestoreStaging = true
+            log.fail(log.start(repository: record.name, command: command), error: error)
         }
     }
 
@@ -225,6 +256,55 @@ final class RepositoryModel: Identifiable {
         operationError = nil
     }
 
+    func dismissNotice() {
+        notice = nil
+    }
+
+    // MARK: - Stashing and taking it back
+
+    /// Exactly these files, their staged and unstaged changes alike.
+    func stash(_ files: [String], message: String) async {
+        var made: SelectedStash?
+        await write("git stash push -- \(WorkingCopyModel.list(files))", logsSuccess: true) { [repository] in
+            let stash = try await settingStagedAside { try await repository.stashSelected(Set(files), message: message, journal: $0) }
+            made = stash
+            return OperationOutput(stdout: stash.oid)
+        }
+        if let made { notice = .stashed(made) }
+    }
+
+    func drop(_ stash: Stash) async {
+        let dropped = await write("git stash drop \(stash.ref)", logsSuccess: true) { [repository] in try await repository.stashDrop(stash) }
+        if dropped { notice = .dropped(stash) }
+    }
+
+    /// "Undo" or "Put Back". It can be tried again when it fails, say because
+    /// one of the files was edited meanwhile.
+    func undoNotice() async {
+        guard let undone = notice else { return }
+        let succeeded = switch undone {
+        case .stashed(let stash):
+            await write("git stash pop \(stash.oid.prefix(7))", logsSuccess: true) { [repository] in
+                try await settingStagedAside { try await repository.undoStash(stash, journal: $0) }
+                return OperationOutput()
+            }
+        case .dropped(let stash):
+            await write("git stash store \(stash.oid.prefix(7))", logsSuccess: true) { [repository] in
+                try await repository.stashStore(stash)
+                return OperationOutput()
+            }
+        }
+        if !succeeded, operationError as? StashError != .stashNotFound { notice = undone }
+    }
+
+    /// For a write that moves other files' staged changes out of the way for
+    /// a moment: no status read meanwhile is shown.
+    private func settingStagedAside<T>(_ body: (_ journal: URL) async throws -> T) async throws -> T {
+        stashing.running += 1
+        defer { stashing = (stashing.running - 1, stashing.finished + 1) }
+        return try await body(conflictStore.stagingJournal(repository: id))
+    }
+
     /// - Parameters:
     ///   - setUpstream: for a push, the branch to publish when it has no
     ///     upstream yet.
@@ -240,7 +320,7 @@ final class RepositoryModel: Identifiable {
              pullMode: PullMode = AppSettings.pullMode) async -> Bool {
         guard runningOperation == nil else { return false }
         runningOperation = operation
-        let succeeded = await write(operation.command, logsSuccess: true) { [repository] in
+        let succeeded = await write(operation.command, logsSuccess: true, keepsNotice: operation == .fetch) { [repository] in
             switch operation {
             case .fetch: try await repository.fetch()
             case .pull: try await repository.pull(mode: pullMode)
@@ -377,10 +457,12 @@ final class RepositoryModel: Identifiable {
     /// since that refresh shows the result. A failure goes to
     /// the log and the banner; a success only goes to the log when its
     /// output matters (`logsSuccess`: commit hooks, push, discards).
+    /// `keepsNotice`: for a fetch, which runs by itself and changes no file.
     /// - Returns: whether it succeeded.
     @discardableResult
-    func write(_ command: String, logsSuccess: Bool = false, _ body: () async throws -> OperationOutput) async -> Bool {
+    func write(_ command: String, logsSuccess: Bool = false, keepsNotice: Bool = false, _ body: () async throws -> OperationOutput) async -> Bool {
         writesInFlight += 1
+        if !keepsNotice { notice = nil }
         let started = Date()
         let entry = logsSuccess ? log.start(repository: record.name, command: command) : nil
         var succeeded = false

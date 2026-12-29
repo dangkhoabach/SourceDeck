@@ -55,6 +55,12 @@ struct ConflictStore: Sendable {
         if FileManager.default.fileExists(atPath: folder.path) { try? FileManager.default.removeItem(at: folder) }
     }
 
+    /// The staged changes set aside while chosen files are stashed; there
+    /// only for that long, or after the app ended in the middle of it.
+    func stagingJournal(repository: String) -> URL {
+        directory.appendingPathComponent("Staging/\(repository).json")
+    }
+
     /// Copies the file out of the way of the version about to replace it.
     /// - Returns: the copy; nil when there is no file.
     func backUp(_ path: String, in root: URL, repository: String) throws -> URL? {

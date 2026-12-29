@@ -53,7 +53,9 @@ Three things set it apart from a general-purpose client:
   close, with a checkbox per folder that stages everything under it. The diff
   stages, unstages or discards a whole hunk or only the lines picked in its
   gutter; changed words are marked inside a line; context and whitespace can
-  be changed. The list follows changes made in other apps within a second,
+  be changed. The files you pick can be stashed on their own, from their menu:
+  everything else keeps its contents and stays staged as it was, and one click
+  takes it back. The list follows changes made in other apps within a second,
   and stays quiet while a build writes into ignored folders.
 - **Conflicts** settled side by side: every conflict in a file shows what the
   other side has, what is on this Mac and what both started from, named by
@@ -82,7 +84,10 @@ Three things set it apart from a general-purpose client:
 - **Branches** (⌘3): switch (stashing changes first when asked), create from
   HEAD, merge into the current branch (a fast-forward when possible,
   otherwise staged for the composer), rename, delete merged branches; stash,
-  look inside a stash, apply, pop and drop; tags made, pushed and deleted.
+  look inside a stash, apply, pop and drop, and put back the one just dropped;
+  tags made, pushed and deleted. One file of a stash can be applied by itself:
+  what was committed or edited since stays, and changes to the same lines can
+  be merged as a conflict once the file is committed.
 - **Fetch, Pull, Push** with git's own output in a log (⌥⌘L) and a one-line
   explanation of each failure. A branch that was never published asks before
   its first push. Pull and Push show how many commits they would bring or
@@ -120,6 +125,8 @@ Three things set it apart from a general-purpose client:
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/conflict-dark.webp"><img src="docs/screenshots/conflict-light.webp" alt="A conflict with the version before, on the remote and on this Mac side by side"></picture>
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/stash-dark.webp"><img src="docs/screenshots/stash-light.webp" alt="Inside a stash: three files, one of them just applied, with Undo"></picture>
+
 **Not here, on purpose:** starting a rebase. One started in Terminal, or by a
 pull set to rebase, is shown with its step, Continue and Abort. Open In offers
 Finder, Terminal and the installed editors.
@@ -133,6 +140,9 @@ Finder, Terminal and the installed editors.
   file edited in another program meanwhile is copied to the app's folder in
   Application Support before it is replaced (kept 30 days); and a settled
   file can go back to its conflict until the commit.
+- Stashing some files moves the staged changes of the others out of the way for
+  a moment, because git would take them too. They are noted on disk first, and
+  staged again should the app or git end in between.
 - No force push, no `git clean`, no `branch -D`. A hard reset only comes from
   Reset to Here › Hard, asked twice, with every change stashed first. The app
   never edits `.gitconfig` and never commits, pushes or creates a branch on its
@@ -216,8 +226,8 @@ parsers, patch building, commit message rules, GRDB storage). Both test
 suites run on throwaway repositories with the real git — nothing is mocked:
 
 ```bash
-cd SourceDeckCore && swift test                                        # 260 tests
-xcodebuild -project SourceDeck.xcodeproj -scheme SourceDeckApp test    # 73 tests
+cd SourceDeckCore && swift test                                        # 300 tests
+xcodebuild -project SourceDeck.xcodeproj -scheme SourceDeckApp test    # 80 tests
 ```
 
 The only third-party dependency is [GRDB](https://github.com/groue/GRDB.swift),

@@ -39,15 +39,15 @@ enum BranchParser {
     }
 }
 
-/// `git stash list -z --format=%gd%x1f%s%x1f%cI`.
+/// `git stash list -z --format=%gd%x1f%s%x1f%cI%x1f%H`.
 enum StashParser {
-    static let arguments = ["stash", "list", "-z", "--format=%gd%x1f%s%x1f%cI"]
+    static let arguments = ["stash", "list", "-z", "--format=%gd%x1f%s%x1f%cI%x1f%H"]
 
     static func parse(_ data: Data) -> [Stash] {
         data.nullSeparatedFields().compactMap { record in
             let fields = record.split(separator: "\u{1f}", omittingEmptySubsequences: false).map(String.init)
-            guard fields.count == 3, let date = try? Date(fields[2], strategy: .iso8601) else { return nil }
-            return Stash(ref: fields[0], message: fields[1], date: date)
+            guard fields.count == 4, let date = try? Date(fields[2], strategy: .iso8601) else { return nil }
+            return Stash(ref: fields[0], message: fields[1], date: date, oid: fields[3])
         }
     }
 }

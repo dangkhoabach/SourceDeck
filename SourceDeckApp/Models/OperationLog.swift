@@ -84,6 +84,15 @@ enum GitErrorText {
             }
         case ConflictError.changedMeanwhile: "This conflict changed outside SourceDeck, so nothing was written. Look at it again."
         case ConflictError.markersInside: "git left conflict markers inside this file. Settle them in an editor, then choose Use the File as It Is."
+        case StashError.nothingSaved: "The chosen files have no changes any more, so nothing was stashed."
+        case StashError.stillInWorkingCopy: "The stash was saved, but git couldn't take every change out of the working copy. They are in both places now."
+        case StashError.unexpectedFiles: "Something else changed the repository meanwhile, so the stash doesn't hold exactly the chosen files. Look at it in Branches."
+        case StashError.stashNotFound: "This stash isn't in the list any more."
+        case StashError.otherChanges: "This file has other changes on the same lines. Nothing was changed."
+        case StashError.nameTaken: "Something with this name is already there. Nothing was changed."
+        case StashError.fileMissing: "This file isn't in the working copy any more, so its changes have nowhere to go. Nothing was changed."
+        case StashPlan.Block.hiddenFromStatus: "git was told to hide changes to a file, and a stash would undo that. Nothing was stashed. This makes git show them again:"
+        case is StashPlan.Block: "These files can't be stashed as they are now. Nothing was changed."
         case is TrashService.Failure: "A file couldn't be moved to the Trash, so the discard stopped there."
         case GitError.timedOut: "git didn't finish in time and was stopped."
         case GitError.launchFailed: "git couldn't be started."
@@ -100,6 +109,11 @@ enum GitErrorText {
         case let error as TrashService.Failure: "\(error.path): \(error.underlying.localizedDescription)"
         case is CancellationError: ""
         case ConflictError.changedMeanwhile(let path), ConflictError.markersInside(let path): path
+        case StashError.stillInWorkingCopy(let stash, let files, let output): ([stash] + files + [output]).joined(separator: "\n")
+        case StashError.unexpectedFiles(let stash, let files): ([stash] + files).joined(separator: "\n")
+        case is StashError: ""
+        case StashPlan.Block.hiddenFromStatus(let path): "git update-index --no-skip-worktree --no-assume-unchanged -- \(path)"
+        case let block as StashPlan.Block: StashText.reason(block)
         default: error.localizedDescription
         }
     }

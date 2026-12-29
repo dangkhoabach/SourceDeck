@@ -60,7 +60,8 @@ enum StatusParser {
               let index = FileChange(statusLetter: parts[1].first!),
               let workTree = FileChange(statusLetter: parts[1].last!) else { return nil }
         return StatusEntry(path: String(parts[pathIndex]), originalPath: originalPath,
-                           index: index, workTree: workTree, isConflict: isConflict, conflict: isConflict ? stages(parts) : nil)
+                           index: index, workTree: workTree, isConflict: isConflict, conflict: isConflict ? stages(parts) : nil,
+                           isSubmodule: parts[2].hasPrefix("S"))
     }
 
     /// `u <XY> <sub> <m1> <m2> <m3> <mW> <h1> <h2> <h3> <path>`: the mode and

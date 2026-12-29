@@ -32,6 +32,13 @@ final class TempRepository: @unchecked Sendable {
         try await configureIdentity()
     }
 
+    /// A copy of another one's folder: quicker than making it again.
+    init(copying other: TempRepository) throws {
+        url = Self.tempRoot.appendingPathComponent("dkbsc-test-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.copyItem(at: other.url, to: url)
+        repository = GitRepository(root: url, git: git)
+    }
+
     private func configureIdentity() async throws {
         try await run("config", "user.name", "Test")
         try await run("config", "user.email", "test@example.com")
@@ -56,8 +63,10 @@ final class TempRepository: @unchecked Sendable {
 
     /// Runs git in the repository and expects it to succeed.
     @discardableResult
-    func run(_ arguments: String?...) async throws -> String {
-        let args = arguments.compactMap { $0 }
+    func run(_ arguments: String?...) async throws -> String { try await run(arguments.compactMap { $0 }) }
+
+    @discardableResult
+    func run(_ args: [String]) async throws -> String {
         let result = try await git.run(args, in: url)
         #expect(result.succeeded, "git \(args.joined(separator: " ")): \(result.stderr)")
         return result.stdoutText

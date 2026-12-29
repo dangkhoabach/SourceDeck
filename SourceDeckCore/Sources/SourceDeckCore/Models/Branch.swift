@@ -34,6 +34,8 @@ public struct Stash: Sendable, Equatable, Identifiable {
     public let ref: String
     public let message: String
     public let date: Date
+    /// Its commit: the same stash whatever is stashed or dropped after it.
+    public let oid: String
 
     public var id: String { ref }
 }

@@ -1291,6 +1291,16 @@
         }
       }
     },
+    "Commit or stash the file first, then the two can be merged." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hãy commit hoặc stash file này trước, sau đó mới gộp hai bên được."
+          }
+        }
+      }
+    },
     "Commit or unstage the staged changes first." : {
       "localizations" : {
         "vi" : {
@@ -5299,6 +5309,16 @@
         }
       }
     },
+    "Stashing files was interrupted. What was staged is staged again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Việc stash file đã bị ngắt giữa chừng. Những gì đã stage nay được stage lại."
+          }
+        }
+      }
+    },
     "Stop" : {
       "localizations" : {
         "vi" : {
@@ -5705,16 +5725,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Server từ chối push, ví dụ branch được bảo vệ."
-          }
-        }
-      }
-    },
-    "The stashed changes are thrown away. This can't be undone." : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Các thay đổi trong stash sẽ bị bỏ. Không thể hoàn tác."
           }
         }
       }
@@ -6694,6 +6704,376 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cài đặt"
+          }
+        }
+      }
+    },
+    "Stash “%@”…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash “%@”…"
+          }
+        }
+      }
+    },
+    "Stash %lld Files…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash %lld file…"
+          }
+        }
+      }
+    },
+    "Stash “%@”" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash “%@”"
+          }
+        }
+      }
+    },
+    "Stash %lld Files" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash %lld file"
+          }
+        }
+      }
+    },
+    "Stash Files (%@)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash file (%@)"
+          }
+        }
+      }
+    },
+    "Only this file is put aside. Everything else stays as it is, staged or not." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ file này được cất đi. Mọi thứ khác giữ nguyên, đã stage hay chưa."
+          }
+        }
+      }
+    },
+    "Only these files are put aside. Everything else stays as it is, staged or not." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ những file này được cất đi. Mọi thứ khác giữ nguyên, đã stage hay chưa."
+          }
+        }
+      }
+    },
+    "Both the staged and the unstaged part of a file go into the stash." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cả phần đã stage và chưa stage của mỗi file đều vào stash."
+          }
+        }
+      }
+    },
+    "A staged rename comes back as a deleted file and a new file." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Việc đổi tên đã stage sẽ trở về thành một file xoá và một file mới."
+          }
+        }
+      }
+    },
+    "Left out: %@." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không gồm: %@."
+          }
+        }
+      }
+    },
+    "resolve the conflicts first" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hãy xử lý xung đột trước"
+          }
+        }
+      }
+    },
+    "make a first commit first" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hãy tạo commit đầu tiên trước"
+          }
+        }
+      }
+    },
+    "stage or unstage “%@” first" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hãy stage hoặc unstage “%@” trước"
+          }
+        }
+      }
+    },
+    "commit or discard “%@” first: it is a file and a folder" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hãy commit hoặc huỷ “%@” trước: tên này vừa là file vừa là thư mục"
+          }
+        }
+      }
+    },
+    "no changes" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "không có thay đổi"
+          }
+        }
+      }
+    },
+    "“%@” is a submodule" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” là submodule"
+          }
+        }
+      }
+    },
+    "“%@” is a repository of its own" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” là một repository riêng"
+          }
+        }
+      }
+    },
+    "“%@” was removed or renamed in git but is still on disk" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” đã xoá hoặc đổi tên trong git nhưng còn trên đĩa"
+          }
+        }
+      }
+    },
+    "“%@” was staged and then deleted" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” đã stage rồi bị xoá"
+          }
+        }
+      }
+    },
+    "1 file is in the stash “%@”." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 file đang nằm trong stash “%@”."
+          }
+        }
+      }
+    },
+    "%lld files are in the stash “%@”." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld file đang nằm trong stash “%2$@”."
+          }
+        }
+      }
+    },
+    "Dropped the stash “%@”." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã bỏ stash “%@”."
+          }
+        }
+      }
+    },
+    "Put Back" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lấy lại"
+          }
+        }
+      }
+    },
+    "The stash leaves the list. It can be put back until git clears it out, about two weeks." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash rời khỏi danh sách. Vẫn lấy lại được cho tới khi git dọn đi, khoảng hai tuần."
+          }
+        }
+      }
+    },
+    "Apply This File" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Áp file này"
+          }
+        }
+      }
+    },
+    "Bring this file's changes back and keep the stash" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đưa thay đổi của file này trở lại và giữ stash"
+          }
+        }
+      }
+    },
+    "Merge as a Conflict…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gộp thành xung đột…"
+          }
+        }
+      }
+    },
+    "Applied “%@”. The stash is still in the list." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã áp “%@”. Stash vẫn còn trong danh sách."
+          }
+        }
+      }
+    },
+    "The chosen files have no changes any more, so nothing was stashed." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các file được chọn không còn thay đổi, nên không có gì được stash."
+          }
+        }
+      }
+    },
+    "The stash was saved, but git couldn't take every change out of the working copy. They are in both places now." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash đã lưu, nhưng git không gỡ hết được thay đổi khỏi working copy. Hiện chúng có ở cả hai nơi."
+          }
+        }
+      }
+    },
+    "Something else changed the repository meanwhile, so the stash doesn't hold exactly the chosen files. Look at it in Branches." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Có thứ khác đã đổi repository trong lúc đó, nên stash không chứa đúng các file được chọn. Hãy xem lại ở Branch."
+          }
+        }
+      }
+    },
+    "This stash isn't in the list any more." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash này không còn trong danh sách."
+          }
+        }
+      }
+    },
+    "This file has other changes on the same lines. Nothing was changed." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File này có thay đổi khác ở cùng dòng. Chưa có gì bị đổi."
+          }
+        }
+      }
+    },
+    "Something with this name is already there. Nothing was changed." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tên này đã có sẵn ở đó. Chưa có gì bị đổi."
+          }
+        }
+      }
+    },
+    "This file isn't in the working copy any more, so its changes have nowhere to go. Nothing was changed." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File này không còn trong working copy, nên không có chỗ để áp thay đổi. Chưa có gì bị đổi."
+          }
+        }
+      }
+    },
+    "git was told to hide changes to a file, and a stash would undo that. Nothing was stashed. This makes git show them again:" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git đang được đặt để ẩn thay đổi của một file, và stash sẽ làm mất thiết lập đó. Chưa có gì được stash. Lệnh này cho git hiện lại chúng:"
+          }
+        }
+      }
+    },
+    "These files can't be stashed as they are now. Nothing was changed." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa stash được các file này ở trạng thái hiện tại. Chưa có gì bị đổi."
           }
         }
       }
