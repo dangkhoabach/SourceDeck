@@ -159,14 +159,18 @@ private struct CommitFileRow: View {
 /// The keyword, the headline and who and when, then the rest of the
 /// message; the SHA, the parents of a merge and the refs under them.
 private struct CommitMeta: View {
-    let history: HistoryModel
+    @Bindable var history: HistoryModel
     let commit: Commit
+    @AppStorage(AppSettings.showsSignaturesKey) private var showsSignatures = true
+
+    private var signature: CommitSignature? { showsSignatures ? history.signatures[commit.oid] : nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
                 if let keyword = commit.keyword { Chip(text: Text(verbatim: keyword)) }
                 if commit.isMerge { Chip(text: Text("Merge"), systemImage: "arrow.triangle.merge", color: Theme.purple) }
+                if let signature { SignatureChip(state: signature.state) }
                 Spacer(minLength: 0)
                 Button("Copy SHA", systemImage: "square.on.square") { CommitMenuItems.copy(commit.oid) }
                     .labelStyle(.iconOnly)
@@ -194,6 +198,20 @@ private struct CommitMeta: View {
                 .foregroundStyle(Theme.mutedText)
                 .textSelection(.enabled)
                 .help(Text(verbatim: "\(commit.authorName) <\(commit.authorEmail)>"))
+            if let fingerprint = signature?.fingerprint {
+                HStack(spacing: 8) {
+                    Text(verbatim: SigningKey.shortened(fingerprint))
+                        .font(.system(size: 12, design: .monospaced))
+                        .foregroundStyle(Theme.secondaryText)
+                        .help(Text("The key that signed it: \(fingerprint)"))
+                        .accessibilityLabel(Text("The key that signed it: \(fingerprint)"))
+                    Spacer(minLength: 0)
+                    if history.canTrustKey(of: commit) {
+                        Button("Trust This Key…") { Task { await history.askToTrustKey(of: commit) } }
+                            .glassButton().buttonBorderShape(.capsule).controlSize(.small)
+                    }
+                }
+            }
             if !commit.details.isEmpty {
                 ScrollView {
                     details.frame(maxWidth: .infinity, alignment: .leading)
@@ -218,6 +236,13 @@ private struct CommitMeta: View {
             .lineLimit(1)
         }
         .font(.system(size: 12.5))
+        .confirmationDialog("Trust this key for \(history.pendingTrust?.email ?? "")?",
+                            isPresented: Binding(get: { history.pendingTrust != nil }, set: { if !$0 { history.pendingTrust = nil } }),
+                            presenting: history.pendingTrust) { signer in
+            Button("Trust") { history.model.trustedKeys.add(signer.key.publicKey, for: signer.email) }
+        } message: { signer in
+            Text("\(signer.key.fingerprint)\n\nFrom now on, commits by this address that this key signed show as Verified on this Mac. Anyone can write any address into a commit, so ask its owner whether the key is theirs.")
+        }
     }
 
     private func refs(_ count: Int) -> some View {

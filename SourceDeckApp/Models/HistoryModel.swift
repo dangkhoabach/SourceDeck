@@ -35,6 +35,10 @@ final class HistoryModel {
     /// The upstream's commits HEAD doesn't have yet, listed with HEAD's
     /// once a fetch has brought them.
     private(set) var incoming: Set<String> = []
+    /// Of the listed commits that carry one; "unread" until it is checked.
+    private(set) var signatures: [String: CommitSignature] = [:]
+    /// The key "Trust This Key…" was asked for, while its question is up.
+    var pendingTrust: Signer?
     private(set) var isLoading = false
     private(set) var reachedEnd = false
     private(set) var loadError: Error?
@@ -67,12 +71,28 @@ final class HistoryModel {
     @ObservationIgnored private var pendingSelection: String?
     /// The file as each commit of `filePath`'s history changed it: its name then.
     @ObservationIgnored private var fileChanges: [String: CommitFileChange] = [:]
+    /// The commits already looked at for a signature, most of them without.
+    @ObservationIgnored private var lookedAt: Set<String> = []
+    @ObservationIgnored private var checkedWith: TrustedList?
     @ObservationIgnored private var generation = 0
     /// What `commits` were read for; nil until the first read, and once
     /// another branch's or file's are asked for.
     private var loadedQuery: Query?
 
     static let pageSize = 200
+
+    /// Who signed a commit, as it says itself.
+    struct Signer: Equatable {
+        let key: SigningKey
+        let email: String
+    }
+
+    /// Checked at once, and by how many processes: ssh-keygen runs for each
+    /// commit, about 10 ms.
+    static let signatureBatch = 20
+    private static let signatureProcesses = 2
+    /// Kept for commits no longer listed, up to so many in all.
+    private static let signatureLimit = 5000
 
     /// What the list was read for; a change reads it from the top again.
     struct Query: Equatable {
@@ -166,6 +186,66 @@ final class HistoryModel {
             guard current == generation else { return }
             loadError = error
         }
+    }
+
+    /// After the list is on screen: first which commits are signed, one quick
+    /// process a page, then what each signature says, from the top. Stopped
+    /// by leaving History, and taken up again there.
+    func loadSignatures() async {
+        let repository = model.repository
+        if model.signing.status == nil { await model.signing.refresh() }
+        let status = model.signing.status
+        let list = repository.trustedList(status, appFile: model.trustedKeys.file)
+        if list != checkedWith {
+            checkedWith = list
+            signatures = signatures.mapValues { CommitSignature(state: .unread, format: $0.format) }
+        }
+        let oids = commits.map(\.oid)
+        let new = oids.filter { !lookedAt.contains($0) }
+        if !new.isEmpty {
+            guard let formats = try? await repository.signatureFormats(new), !Task.isCancelled else { return }
+            if lookedAt.count + new.count > Self.signatureLimit {
+                lookedAt.formIntersection(oids)
+                signatures = signatures.filter { lookedAt.contains($0.key) }
+            }
+            lookedAt.formUnion(new)
+            if !formats.isEmpty { signatures.merge(formats.mapValues { CommitSignature(state: .unread, format: $0) }) { $1 } }
+        }
+        let waiting = oids.filter { signatures[$0]?.state == .unread }
+        var batches = stride(from: 0, to: waiting.count, by: Self.signatureBatch).map { Array(waiting[$0..<min($0 + Self.signatureBatch, waiting.count)]) }[...]
+        let known = signatures.mapValues(\.format)
+        await withTaskGroup(of: [String: CommitSignature]?.self) { group in
+            func start() {
+                guard let batch = batches.popFirst() else { return }
+                let formats = batch.reduce(into: [:]) { $0[$1] = known[$1] }
+                group.addTask {
+                    do {
+                        return try await repository.checkSignatures(formats, in: batch, with: list, status: status)
+                    } catch {
+                        return Task.isCancelled ? nil : formats.mapValues { CommitSignature(state: .uncheckable, format: $0) }
+                    }
+                }
+            }
+            for _ in 0..<Self.signatureProcesses { start() }
+            for await checked in group {
+                // The list of trusted keys may have changed meanwhile.
+                guard let checked, !Task.isCancelled, checkedWith == list else { continue }
+                signatures.merge(checked) { $1 }
+                start()
+            }
+        }
+    }
+
+    /// Only the app's own list is written to, not one git is set up with.
+    func canTrustKey(of commit: Commit) -> Bool {
+        guard let signature = signatures[commit.oid], signature.format == .ssh, signature.state == .unknownKey else { return false }
+        return model.signing.status?.allowedSignersFile == nil
+    }
+
+    func askToTrustKey(of commit: Commit) async {
+        guard let signer = try? await model.repository.signer(of: commit.oid),
+              signer.key.fingerprint == signatures[commit.oid]?.fingerprint else { return }
+        pendingTrust = Signer(key: signer.key, email: signer.email)
     }
 
     /// The files of the selected commit; a merge against its first parent.

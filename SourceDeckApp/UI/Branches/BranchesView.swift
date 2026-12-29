@@ -15,7 +15,6 @@ struct BranchesView: View {
     @State private var dropping: Stash?
     @State private var renaming: Branch?
     @State private var tagging = false
-    @State private var tagMessage = ""
     @State private var deletingTag: Tag?
 
     var body: some View {
@@ -39,8 +38,6 @@ struct BranchesView: View {
                 .disabled(branches.model.status?.isClean != false || branches.model.status?.head.isUnborn == true)
                 .help("Put every change, untracked files too, aside in a stash")
                 Button {
-                    newName = ""
-                    tagMessage = ""
                     tagging = true
                 } label: {
                     Label("New Tag…", systemImage: "tag")
@@ -107,15 +104,11 @@ struct BranchesView: View {
         } message: { branch in
             Text("A new name for “\(branch.name)”. Its upstream stays the same.")
         }
-        .alert("New Tag", isPresented: $tagging) {
-            TextField("Name", text: $newName)
-            TextField("Message (optional)", text: $tagMessage)
-            Button("Create") {
-                if let head = branches.model.lastCommit { Task { await branches.createTag(newName, message: tagMessage, at: head) } }
+        .sheet(isPresented: $tagging) {
+            if let head = branches.model.lastCommit {
+                TagSheet(branches: branches, commit: head, title: Text("New Tag"),
+                         explanation: Text("Tags the last commit. With a message, the tag is annotated.")).sheetStyle()
             }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Tags the last commit. With a message, the tag is annotated.")
         }
         .confirmationDialog("Delete the tag “\(deletingTag?.name ?? "")”?",
                             isPresented: Binding(get: { deletingTag != nil }, set: { if !$0 { deletingTag = nil } }),

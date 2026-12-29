@@ -7167,6 +7167,766 @@
           }
         }
       }
+    },
+    "Commit Signing" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ký commit"
+          }
+        }
+      }
+    },
+    "Commits here are not signed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit ở đây không được ký"
+          }
+        }
+      }
+    },
+    "Commits here are signed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit ở đây được ký"
+          }
+        }
+      }
+    },
+    "Signing is on, but it doesn’t work" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã bật ký nhưng chưa ký được"
+          }
+        }
+      }
+    },
+    "Turn Off" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tắt"
+          }
+        }
+      }
+    },
+    "This writes to the repository’s own .git/config, nothing else:" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ ghi vào .git/config của riêng repository này:"
+          }
+        }
+      }
+    },
+    "Status" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tình trạng"
+          }
+        }
+      }
+    },
+    "Method" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cách ký"
+          }
+        }
+      }
+    },
+    "Key" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khoá"
+          }
+        }
+      }
+    },
+    "None" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có"
+          }
+        }
+      }
+    },
+    "Chosen by git" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do git chọn"
+          }
+        }
+      }
+    },
+    "Set in" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đặt ở"
+          }
+        }
+      }
+    },
+    "Signed too" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cũng được ký"
+          }
+        }
+      }
+    },
+    "Not signed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không ký"
+          }
+        }
+      }
+    },
+    "Turn Off for This Repository" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tắt cho repository này"
+          }
+        }
+      }
+    },
+    "Turn On for This Repository" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bật cho repository này"
+          }
+        }
+      }
+    },
+    "Test Signing" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thử ký"
+          }
+        }
+      }
+    },
+    "This Mac checks signatures against your list of trusted keys. A host shows Verified only when the key is added to your account as a signing key and the commit’s e-mail is one of your verified addresses." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máy Mac này kiểm chữ ký theo danh sách khoá bạn tin cậy. Máy chủ chỉ hiện Verified khi khoá đã được thêm vào tài khoản ở loại dùng để ký, và e-mail của commit là một địa chỉ đã xác minh của bạn."
+          }
+        }
+      }
+    },
+    "Copy Public Key" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chép khoá công khai"
+          }
+        }
+      }
+    },
+    "Open Key Settings on %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở trang khoá trên %@"
+          }
+        }
+      }
+    },
+    "This repository" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository này"
+          }
+        }
+      }
+    },
+    "This work tree" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Work tree này"
+          }
+        }
+      }
+    },
+    "All repositories" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mọi repository"
+          }
+        }
+      }
+    },
+    "SourceDeck never writes to ~/.gitconfig. Run these in Terminal:" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SourceDeck không bao giờ ghi vào ~/.gitconfig. Chạy các lệnh này trong Terminal:"
+          }
+        }
+      }
+    },
+    "Copy Commands" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chép lệnh"
+          }
+        }
+      }
+    },
+    "No SSH key was found in ~/.ssh or in the SSH agent. Make one in Terminal, then come back:" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thấy khoá SSH nào trong ~/.ssh hay trong SSH agent. Tạo một khoá trong Terminal rồi quay lại:"
+          }
+        }
+      }
+    },
+    "Look Again" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tìm lại"
+          }
+        }
+      }
+    },
+    "ssh finds this key through IdentityAgent in ~/.ssh/config, which git doesn’t read when it signs. Add this line to your shell’s profile, then open SourceDeck again:" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ssh tìm thấy khoá này nhờ IdentityAgent trong ~/.ssh/config, nhưng git không đọc file đó khi ký. Thêm dòng này vào hồ sơ shell của bạn rồi mở lại SourceDeck:"
+          }
+        }
+      }
+    },
+    "Signing works." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ký được."
+          }
+        }
+      }
+    },
+    "Copy" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sao chép"
+          }
+        }
+      }
+    },
+    "Signing" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ký commit"
+          }
+        }
+      }
+    },
+    "Signs with %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ký bằng %@"
+          }
+        }
+      }
+    },
+    "Signed, as ~/.gitconfig says. One repository can be set apart in its Commit Signing." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Có ký, theo ~/.gitconfig. Mỗi repository đặt riêng được trong bảng Ký commit của nó."
+          }
+        }
+      }
+    },
+    "Not signed. SourceDeck never writes to ~/.gitconfig; these commands turn it on in Terminal." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không ký. SourceDeck không bao giờ ghi vào ~/.gitconfig; các lệnh này bật ký trong Terminal."
+          }
+        }
+      }
+    },
+    "Sign this tag" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ký tag này"
+          }
+        }
+      }
+    },
+    "A signed tag needs a message." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag có ký cần một message."
+          }
+        }
+      }
+    },
+    "Show signatures in History" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện chữ ký trong Lịch sử"
+          }
+        }
+      }
+    },
+    "Commits that carry a signature get a mark; checked in the background." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit có chữ ký được đánh dấu; việc kiểm chạy nền."
+          }
+        }
+      }
+    },
+    "Manage…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quản lý…"
+          }
+        }
+      }
+    },
+    "Trusted keys" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khoá tin cậy"
+          }
+        }
+      }
+    },
+    "From %@, as git is set up." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Từ %@, theo cấu hình của git."
+          }
+        }
+      }
+    },
+    "None yet. A signature by a key that isn’t here shows as unknown." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có. Chữ ký bằng khoá không có ở đây hiện là khoá lạ."
+          }
+        }
+      }
+    },
+    "1 key" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 khoá"
+          }
+        }
+      }
+    },
+    "%lld keys" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld khoá"
+          }
+        }
+      }
+    },
+    "Trusted Keys" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khoá tin cậy"
+          }
+        }
+      }
+    },
+    "A commit one of these keys signed shows as Verified when it is by the same address. Trust a key from a commit in History, and your own in Commit Signing." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit do một trong các khoá này ký hiện là Đã xác minh khi người commit có cùng địa chỉ. Tin một khoá từ commit trong Lịch sử, và khoá của bạn trong bảng Ký commit."
+          }
+        }
+      }
+    },
+    "Don’t trust this key any more" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không tin khoá này nữa"
+          }
+        }
+      }
+    },
+    "No trusted keys" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có khoá tin cậy nào"
+          }
+        }
+      }
+    },
+    "Signed, being checked" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Có chữ ký, đang kiểm"
+          }
+        }
+      }
+    },
+    "Verified" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã xác minh"
+          }
+        }
+      }
+    },
+    "Signed by %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ký bởi %@"
+          }
+        }
+      }
+    },
+    "Unknown key" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khoá lạ"
+          }
+        }
+      }
+    },
+    "Bad signature" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chữ ký sai"
+          }
+        }
+      }
+    },
+    "Key expired" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khoá hết hạn"
+          }
+        }
+      }
+    },
+    "Key not accepted" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khoá không được chấp nhận"
+          }
+        }
+      }
+    },
+    "Signed, can’t be checked on this Mac" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Có chữ ký, không kiểm được trên máy này"
+          }
+        }
+      }
+    },
+    "The key that signed it: %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khoá đã ký: %@"
+          }
+        }
+      }
+    },
+    "Trust This Key…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tin khoá này…"
+          }
+        }
+      }
+    },
+    "Trust this key for %@?" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tin khoá này cho %@?"
+          }
+        }
+      }
+    },
+    "Trust" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tin"
+          }
+        }
+      }
+    },
+    "%@\n\nFrom now on, commits by this address that this key signed show as Verified on this Mac. Anyone can write any address into a commit, so ask its owner whether the key is theirs." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\n\nTừ giờ, commit của địa chỉ này do khoá này ký hiện là Đã xác minh trên máy Mac này. Ai cũng ghi được địa chỉ bất kỳ vào commit, nên hãy hỏi chủ địa chỉ xem khoá có phải của họ không."
+          }
+        }
+      }
+    },
+    "Your own key isn’t in that list yet, so History calls it unknown." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khoá của bạn chưa có trong danh sách đó, nên Lịch sử coi là khoá lạ."
+          }
+        }
+      }
+    },
+    "Trust My Key" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tin khoá của tôi"
+          }
+        }
+      }
+    },
+    "gpg couldn't ask for the key's passphrase, because it has no window to ask in. Install pinentry-mac, name it as pinentry-program in ~/.gnupg/gpg-agent.conf, then try again." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gpg không hỏi được passphrase của khoá vì không có cửa sổ để hỏi. Cài pinentry-mac, ghi nó làm pinentry-program trong ~/.gnupg/gpg-agent.conf rồi thử lại."
+          }
+        }
+      }
+    },
+    "gpg doesn't have the private half of the signing key. Check user.signingkey, or import the key into gpg." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gpg không có nửa bí mật của khoá ký. Kiểm lại user.signingkey, hoặc nhập khoá vào gpg."
+          }
+        }
+      }
+    },
+    "gpg couldn't sign: %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gpg không ký được: %@"
+          }
+        }
+      }
+    },
+    "Stash…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash…"
+          }
+        }
+      }
+    },
+    "Stash 1 line…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash 1 dòng…"
+          }
+        }
+      }
+    },
+    "Stash %lld lines…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash %lld dòng…"
+          }
+        }
+      }
+    },
+    "Stash %lld lines" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash %lld dòng"
+          }
+        }
+      }
+    },
+    "Stash this hunk" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash hunk này"
+          }
+        }
+      }
+    },
+    "Only these lines are put aside. The rest of the file stays as it is." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ các dòng này được cất đi. Phần còn lại của file giữ nguyên."
+          }
+        }
+      }
+    },
+    "The lines are in the stash “%@”." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các dòng đã vào stash “%@”."
+          }
+        }
+      }
+    },
+    "These lines change what is staged and not committed, so they can't be stashed by themselves. Commit or unstage the staged part first, or stash the whole file. Nothing was changed." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các dòng này sửa phần đã stage mà chưa commit, nên không stash riêng được. Hãy commit hoặc bỏ stage phần đó trước, hoặc stash cả file. Chưa có gì thay đổi."
+          }
+        }
+      }
+    },
+    "Files in this stash have changes here too, so git put nothing back. Commit or stash those first, or choose Show Changes on the stash and use Apply This File, which also works beside other changes." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File trong stash này cũng đang có thay đổi ở đây nên git chưa trả lại gì. Hãy commit hoặc stash các thay đổi đó trước, hoặc chọn Xem thay đổi trên stash rồi dùng Áp file này: cách đó chạy được cả khi file còn thay đổi khác."
+          }
+        }
+      }
+    },
+    "There is no commit yet to stash against. Make a first commit first." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có commit nào để stash. Hãy tạo commit đầu tiên trước."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

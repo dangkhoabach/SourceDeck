@@ -11,7 +11,7 @@ struct HistoryView: View {
     /// The branch goes under the search field.
     @State private var isNarrow = false
     @State private var newName = ""
-    @State private var tagMessage = ""
+    @AppStorage(AppSettings.showsSignaturesKey) private var showsSignatures = true
 
     /// Anything that changes the list: a commit, a fetch, a new search.
     private struct ReloadKey: Equatable {
@@ -23,6 +23,16 @@ struct HistoryView: View {
         let scope: HistoryModel.SearchScope
         let file: String?
         let revision: HistoryModel.Revision
+    }
+
+    /// Anything that leaves signatures to look for, or to check again.
+    private struct SignatureKey: Equatable {
+        let isOn: Bool
+        let first: String?
+        let last: String?
+        let count: Int
+        let trusted: AllowedSigners
+        let ownList: String?
     }
 
     var body: some View {
@@ -92,6 +102,10 @@ struct HistoryView: View {
                             search: history.search, scope: history.scope, file: history.filePath, revision: history.revision)) {
             await history.reload()
         }
+        .task(id: SignatureKey(isOn: showsSignatures, first: history.commits.first?.oid, last: history.commits.last?.oid, count: history.commits.count,
+                               trusted: history.model.trustedKeys.signers, ownList: history.model.signing.status?.allowedSignersFile)) {
+            if showsSignatures, !history.commits.isEmpty { await history.loadSignatures() }
+        }
         .task(id: history.selection) { await history.loadFiles() }
         .task(id: history.model.refreshCount) { await history.model.branches.load() }
         .sheet(item: $history.pendingReset) { commit in
@@ -104,13 +118,9 @@ struct HistoryView: View {
         } message: { commit in
             Text("Created at \(commit.shortOID) and switched to. Your changes come along.")
         }
-        .alert("Create Tag", isPresented: present(\.pendingTag), presenting: history.pendingTag) { commit in
-            TextField("Name", text: $newName)
-            TextField("Message (optional)", text: $tagMessage)
-            Button("Create") { Task { await history.model.branches.createTag(newName, message: tagMessage, at: commit) } }
-            Button("Cancel", role: .cancel) {}
-        } message: { commit in
-            Text("Tags \(commit.shortOID). With a message, the tag is annotated.")
+        .sheet(item: $history.pendingTag) { commit in
+            TagSheet(branches: history.model.branches, commit: commit, title: Text("Create Tag"),
+                     explanation: Text("Tags \(commit.shortOID). With a message, the tag is annotated.")).sheetStyle()
         }
         .alert("You have uncommitted changes", isPresented: present(\.pendingCheckout), presenting: history.pendingCheckout) { commit in
             Button("Stash and Check Out") { Task { await history.checkout(commit, stashingFirst: true) } }
@@ -118,10 +128,7 @@ struct HistoryView: View {
         } message: { commit in
             Text("Stash them before checking out \(commit.shortOID), or commit them first.")
         }
-        .onChange(of: [history.pendingBranch?.oid, history.pendingTag?.oid]) {
-            newName = ""
-            tagMessage = ""
-        }
+        .onChange(of: history.pendingBranch?.oid) { newName = "" }
     }
 
     private var fileHistoryButton: some View {
@@ -196,7 +203,8 @@ struct HistoryView: View {
         List(selection: $history.selection) {
             ForEach(history.commits, id: \.listKey) { commit in
                 CommitRow(commit: commit, graph: history.graph[commit.oid], graphWidth: history.graphWidth,
-                          isIncoming: history.incoming.contains(commit.oid), isNarrow: isNarrow, isSelected: history.selection == commit.oid)
+                          isIncoming: history.incoming.contains(commit.oid), isNarrow: isNarrow, isSelected: history.selection == commit.oid,
+                          signatures: showsSignatures ? history : nil)
                     .tag(commit.oid)
                     .softSelection(history.selection == commit.oid)
                     .listRowInsets(EdgeInsets())
@@ -238,6 +246,17 @@ private extension Commit {
     var listKey: String { "\(oid)-\(decorations.isEmpty ? "plain" : "refs")" }
 }
 
+/// Looks its commit up by itself: results come in ten times a second, and
+/// read by the list they had it compare every row it has each time.
+private struct CommitSignatureMark: View {
+    let history: HistoryModel
+    let oid: String
+
+    var body: some View {
+        if let signature = history.signatures[oid] { SignatureMark(state: signature.state) }
+    }
+}
+
 /// Title, then keyword, SHA and author; refs and when on the right. A merge
 /// is marked, and so is a commit a pull would bring. The graph on its left,
 /// when the list has one.
@@ -249,6 +268,8 @@ private struct CommitRow: View {
     /// The title gets the date's place, and the lanes come closer.
     let isNarrow: Bool
     let isSelected: Bool
+    /// nil when signatures aren't shown.
+    let signatures: HistoryModel?
 
     static let height: CGFloat = 52
 
@@ -263,6 +284,7 @@ private struct CommitRow: View {
                     .font(.system(size: 13.5, weight: .medium))
                     .foregroundStyle(Theme.text)
                 HStack(spacing: 5) {
+                    if let signatures { CommitSignatureMark(history: signatures, oid: commit.oid) }
                     if commit.isMerge {
                         Image(systemName: "arrow.triangle.merge")
                             .foregroundStyle(Theme.purple)

@@ -46,9 +46,10 @@ final class SigningSandbox: @unchecked Sendable {
     }
 
     /// - Returns: the path of the public key; the private one is beside it.
-    func makeKey(_ name: String = "key", passphrase: String = "", publicOnly: Bool = false) async throws -> String {
+    func makeKey(_ name: String = "key", type: String = "ed25519", passphrase: String = "", publicOnly: Bool = false) async throws -> String {
         let key = home.appendingPathComponent(name).path
-        try await tool("/usr/bin/ssh-keygen", ["-q", "-t", "ed25519", "-N", passphrase, "-C", "test@example.com", "-f", key])
+        try FileManager.default.createDirectory(atPath: (key as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+        try await tool("/usr/bin/ssh-keygen", ["-q", "-t", type, "-N", passphrase, "-C", "test@example.com", "-f", key])
         if publicOnly { try FileManager.default.moveItem(atPath: key, toPath: key + "-away") }
         return key + ".pub"
     }
@@ -70,6 +71,12 @@ final class SigningSandbox: @unchecked Sendable {
     func addToAgent(_ key: String, asking: Bool = false) async throws {
         try await tool("/usr/bin/ssh-add", ["-q"] + (asking ? ["-c"] : []) + [key], environment: ["SSH_AUTH_SOCK": socket, "HOME": home.path])
     }
+
+    /// The global configuration of the sandbox.
+    func setGlobal(_ name: String, _ value: String) async throws { try await run("config", "--global", name, value) }
+
+    /// The repository's `.git/config`, which only a click may change.
+    var localConfig: String { (try? String(contentsOf: url.appendingPathComponent(".git/config"), encoding: .utf8)) ?? "" }
 
     /// The repository's own configuration, as a user would have set it.
     func signWithSSH(_ key: String?, tags: Bool = false) async throws {

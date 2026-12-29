@@ -33,6 +33,7 @@ final class RepositoryModel: Identifiable {
     /// Something just done that one click takes back.
     enum Notice {
         case stashed(SelectedStash)
+        case stashedLines(LineStash)
         case dropped(Stash)
     }
 
@@ -57,6 +58,8 @@ final class RepositoryModel: Identifiable {
     private(set) var conflicts: ConflictOverview?
     private(set) var lastCommit: Commit?
     private(set) var gitHubURL: URL?
+    /// "github.com", or whichever host `origin` is on.
+    private(set) var remoteHost: String?
     /// There is an `origin` to publish a branch to.
     private(set) var hasRemote = false
     /// Why the last refresh failed: folder moved or deleted, not a repository.
@@ -107,6 +110,7 @@ final class RepositoryModel: Identifiable {
     @ObservationIgnored let drafts: CommitDraftStore
     @ObservationIgnored let signIn: RemoteSignIn?
     @ObservationIgnored let conflictStore: ConflictStore
+    let trustedKeys: TrustedKeys
     /// The remote operation that last failed for want of an account, run
     /// again by "Sign In…" on the banner.
     @ObservationIgnored private var failedForAccount: (operation: RemoteOperation, setUpstream: String?)?
@@ -115,6 +119,7 @@ final class RepositoryModel: Identifiable {
     @ObservationIgnored private(set) lazy var workingCopy = WorkingCopyModel(model: self)
     @ObservationIgnored private(set) lazy var history = HistoryModel(model: self)
     @ObservationIgnored private(set) lazy var branches = BranchesModel(model: self)
+    @ObservationIgnored private(set) lazy var signing = SigningModel(model: self)
     @ObservationIgnored private var openedComposer: CommitComposer?
 
     /// Made the first time the repository is shown, reading its draft then.
@@ -131,7 +136,7 @@ final class RepositoryModel: Identifiable {
     var folderExists: Bool { FileManager.default.fileExists(atPath: record.path) }
 
     init(record: RepositoryRecord, git: GitProcess, log: OperationLog, drafts: CommitDraftStore, signIn: RemoteSignIn? = nil,
-         conflictStore: ConflictStore = .production) {
+         conflictStore: ConflictStore = .production, trustedKeys: TrustedKeys = .production) {
         self.record = record
         avatarImage = record.avatar.flatMap(NSImage.init(data:))
         id = record.id
@@ -140,6 +145,7 @@ final class RepositoryModel: Identifiable {
         self.drafts = drafts
         self.signIn = signIn
         self.conflictStore = conflictStore
+        self.trustedKeys = trustedKeys
     }
 
     func update(_ record: RepositoryRecord) {
@@ -208,6 +214,7 @@ final class RepositoryModel: Identifiable {
             if !remoteLoaded {
                 let remote = try? await repository.remoteURL()
                 gitHubURL = remote?.gitHubWebURL
+                remoteHost = remote?.host
                 hasRemote = remote != nil
                 // Without one, asked again: it may be added any time.
                 remoteLoaded = hasRemote
@@ -273,6 +280,18 @@ final class RepositoryModel: Identifiable {
         if let made { notice = .stashed(made) }
     }
 
+    /// Lines of an unstaged diff, or the whole hunk with `lines` nil.
+    func stash(lines: Set<Int>?, hunk: Int, of file: DiffFile, message: String) async {
+        var made: LineStash?
+        let place = lines.map { "\($0.count) lines" } ?? "hunk \(hunk + 1)"
+        await write("git stash store; git apply --reverse (\(file.path), \(place))", logsSuccess: true) { [repository] in
+            let stash = try await repository.stashLines(of: file, hunk: hunk, lines: lines, message: message)
+            made = stash
+            return OperationOutput(stdout: stash.oid)
+        }
+        if let made { notice = .stashedLines(made) }
+    }
+
     func drop(_ stash: Stash) async {
         let dropped = await write("git stash drop \(stash.ref)", logsSuccess: true) { [repository] in try await repository.stashDrop(stash) }
         if dropped { notice = .dropped(stash) }
@@ -286,6 +305,11 @@ final class RepositoryModel: Identifiable {
         case .stashed(let stash):
             await write("git stash pop \(stash.oid.prefix(7))", logsSuccess: true) { [repository] in
                 try await settingStagedAside { try await repository.undoStash(stash, journal: $0) }
+                return OperationOutput()
+            }
+        case .stashedLines(let stash):
+            await write("git apply; git stash drop \(stash.oid.prefix(7))", logsSuccess: true) { [repository] in
+                try await repository.undoStash(stash)
                 return OperationOutput()
             }
         case .dropped(let stash):

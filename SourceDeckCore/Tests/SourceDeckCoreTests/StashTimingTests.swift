@@ -51,6 +51,24 @@ struct StashTimingTests {
             #expect(stashes.allSatisfy { $0.1 <= limits.1 && $0.2 <= 20 })
         }
 
+        // One hunk, beside 300 staged files and with some of its own file staged.
+        let lines = (0..<20).map { "file 7 \($0)\n" }
+        try repo.write(path(7), lines.joined())
+        try await repo.commitAll("lines")
+        for isPartlyStaged in [false, true] {
+            for i in 1_000..<1_300 { try repo.write(path(i), "staged \(isPartlyStaged)\n") }
+            if isPartlyStaged { try repo.write(path(7), (["staged\n"] + lines.dropFirst()).joined()) }
+            try await repo.run("add", "-A")
+            try repo.write(path(7), try repo.read(path(7)).replacingOccurrences(of: "file 7 15\n", with: "edited\n"))
+            let diff = try #require(try await repo.repository.diff(path: path(7), area: .unstaged))
+            var stash: LineStash?
+            let made = try await measure { stash = try await $0.stashLines(of: diff, hunk: 0) }
+            let undone = try await measure { try await $0.undoStash(stash!) }
+            print("a hunk\(isPartlyStaged ? ", partly staged file" : ""): \(String(format: "%.0f ms, %d git, %.1f MB; undo %.0f ms, %d git", made.0, made.1, made.2, undone.0, undone.1))")
+            #expect(made.0 <= 400 && made.2 <= 20 && undone.0 <= 300)
+            try await repo.run("reset", "-q", "--hard")
+        }
+
         // Looking into a stash of 500 files, and one of them applied and undone.
         for i in 0..<500 { try repo.write(path(i), "edited\n") }
         _ = try await repo.repository.stashSelected(Set((0..<500).map(path)), journal: repo.journal)

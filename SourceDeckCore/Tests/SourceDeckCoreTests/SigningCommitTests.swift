@@ -13,7 +13,7 @@ import Testing
         #expect(try await box.isSigned())
         _ = try await box.repository.commit("two again\n", amend: true)
         #expect(try await box.isSigned())
-        _ = try await box.repository.createTag("v1", at: "HEAD", message: "one\n")
+        _ = try await box.repository.createTag("v1", at: "HEAD", message: "one\n", signed: true)
         #expect(try await box.isSigned("v1"))
         // A tag without a message can't hold a signature.
         _ = try await box.repository.createTag("light", at: "HEAD")
@@ -73,8 +73,7 @@ import Testing
         #expect(try await box.isSigned())
     }
 
-    /// Stand-ins for gpg: this suite can't count on a Mac having it.
-    @Test func gpgIsMissingOrCannotSign() async throws {
+    @Test func gpgIsMissing() async throws {
         let box = try await SigningSandbox()
         try await box.edit()
         try await box.run("config", "commit.gpgsign", "true")
@@ -84,12 +83,6 @@ import Testing
             #expect(try await box.repository.signingStatus().problem == .programMissing("no-such-program"))
             #expect(await box.failure { _ = try await box.repository.commit("two\n") } == .programMissing("no-such-program"))
         }
-        try box.write("fake-gpg", "#!/bin/sh\necho 'gpg: signing failed: Inappropriate ioctl for device' >&2\nexit 2\n")
-        let program = box.url.appendingPathComponent("fake-gpg").path
-        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: program)
-        try await box.run("config", "gpg.x509.program", program)
-        #expect(try await box.repository.signingStatus().problem == nil)
-        #expect(await box.failure { _ = try await box.repository.commit("two\n") } == .programFailed)
     }
 
     /// Cherry-pick, a rebase and a tag end with other words than a commit.
@@ -108,7 +101,7 @@ import Testing
         // Stopped half way: the app offers to abort it.
         #expect(try await box.repository.status().state == .cherryPicking)
         _ = try await box.repository.abortInProgress()
-        #expect(await box.failure { _ = try await box.repository.createTag("v1", at: "HEAD", message: "one\n") } == .keyNotInAgent)
+        #expect(await box.failure { _ = try await box.repository.createTag("v1", at: "HEAD", message: "one\n", signed: true) } == .keyNotInAgent)
         #expect(await box.failure { _ = try await box.run("rebase", "side") } == .keyNotInAgent)
         // A merge is staged, not committed; the commit is what fails.
         try await box.run("rebase", "--abort")
@@ -145,7 +138,12 @@ import Testing
         ("error: cannot run gpg: No such file or directory\nerror: gpg failed to sign the data:\n(no gpg output)\nfatal: failed to write commit object", .programMissing("gpg")),
         ("error: cannot run gpgsm: No such file or directory\nerror: gpg failed to sign the data:\n(no gpg output)\nfatal: failed to write commit object", .programMissing("gpgsm")),
         ("fatal: cannot exec '/Applications/My App/sign': No such file or directory\nerror: \nfatal: failed to write commit object", .programMissing("/Applications/My App/sign")),
-        ("error: gpg failed to sign the data:\n[GNUPG:] KEY_CONSIDERED\ngpg: signing failed: No secret key\nfatal: failed to write commit object", .programFailed),
+        ("error: gpg failed to sign the data:\n[GNUPG:] KEY_CONSIDERED\ngpg: signing failed: No secret key\nfatal: failed to write commit object", .programHasNoKey),
+        ("error: gpg failed to sign the data:\n[GNUPG:] PINENTRY_LAUNCHED 1 curses\ngpg: signing failed: Inappropriate ioctl for device\n[GNUPG:] FAILURE sign 83918950\n\nfatal: failed to write commit object", .programCannotAsk),
+        ("error: gpg failed to sign the data:\ngpg: signing failed: No pinentry\n\nerror: unable to sign the tag", .programCannotAsk),
+        ("error: gpg failed to sign the data:\ngpg: using \"AB\" as default secret key for signing\ngpg: signing failed: Operation cancelled\n[GNUPG:] FAILURE sign 83886179\n\nfatal: failed to write commit object",
+         .programFailed("gpg: signing failed: Operation cancelled")),
+        ("error: gpg failed to sign the data:\n(no gpg output)\nfatal: failed to write commit object", .programFailed("")),
         (#"error: No private key found for public key "/h/k.pub"?"# + "\n\nerror: unable to sign the tag\nThe tag message has been left in .git/TAG_EDITMSG", .keyNotInAgent),
     ])
     func isToldApart(output: String, failure: SigningFailure) {

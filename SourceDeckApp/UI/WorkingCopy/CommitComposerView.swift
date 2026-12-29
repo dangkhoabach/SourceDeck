@@ -104,15 +104,22 @@ struct CommitComposerView: View {
 
     private var footer: some View {
         let disabled = !composer.blockers.isEmpty || composer.isCommitting
-        return HStack(spacing: 12) {
-            Toggle("Amend", isOn: $composer.amend)
-                .disabled(!composer.canAmend)
-                .help(composer.canAmend ? "Replace the last commit instead of adding one"
-                                        : "The last commit is already on a remote, so it can't be amended")
-            Toggle("Push after", isOn: $composer.draft.pushAfterCommit)
-                .help("Push once the commit is made")
-            Spacer(minLength: 0)
-            if composer.isCommitting { ProgressView().controlSize(.small) }
+        // As close as this so that all of it fits the narrowest window.
+        return HStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Toggle("Amend", isOn: $composer.amend)
+                    .disabled(!composer.canAmend)
+                    .help(composer.canAmend ? "Replace the last commit instead of adding one"
+                                            : "The last commit is already on a remote, so it can't be amended")
+                Toggle("Push after", isOn: $composer.draft.pushAfterCommit)
+                    .help("Push once the commit is made")
+            }
+            .fixedSize()
+            Spacer(minLength: 8)
+            Group {
+                if composer.isCommitting { ProgressView().controlSize(.small) } else { SigningSeal(signing: composer.model.signing) }
+            }
+            .padding(.trailing, 10)
             Button {
                 Task { await composer.commit(push: composer.draft.pushAfterCommit) }
             } label: {
@@ -122,7 +129,7 @@ struct CommitComposerView: View {
                         Text(composer.amend ? "Amend" : "Commit")
                     }
                     .lineLimit(1)
-                    .frame(minWidth: 60)
+                    .frame(minWidth: 56)
                 }
             }
             .keyboardShortcut(.return, modifiers: .command)

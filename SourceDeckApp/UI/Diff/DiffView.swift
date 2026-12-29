@@ -9,6 +9,8 @@ import SwiftUI
 struct DiffView: View {
     @Bindable var workingCopy: WorkingCopyModel
     @State private var discarding: (file: DiffFile, hunk: Int, lines: Set<Int>?)?
+    @State private var stashing: (file: DiffFile, hunk: Int, lines: Set<Int>?)?
+    @State private var stashName = ""
 
     var body: some View {
         if case .conflict(let conflict) = workingCopy.diff, !workingCopy.isLoadingDiff {
@@ -39,6 +41,17 @@ struct DiffView: View {
             }
         } message: {
             Text("Their changes in the working copy are lost. This can't be undone.")
+        }
+        .alert(stashing?.lines.map { Text("Stash \($0.count) lines") } ?? Text("Stash this hunk"),
+               isPresented: Binding(get: { stashing != nil }, set: { if !$0 { stashing = nil } })) {
+            TextField(stashing.map { LineStash.defaultName($0.file, hunk: $0.hunk, lines: $0.lines) } ?? "", text: $stashName)
+            Button("Stash") {
+                guard let stashing else { return }
+                Task { await workingCopy.stash(lines: stashing.lines, hunk: stashing.hunk, of: stashing.file, name: stashName) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Only these lines are put aside. The rest of the file stays as it is.")
         }
     }
 
@@ -85,21 +98,28 @@ struct DiffView: View {
     /// not with whitespace ignored; a new file is staged whole.
     private func actions(area: WorkingCopyModel.Area, isUntracked: Bool) -> HunkActions? {
         guard !workingCopy.diffOptions.ignoresWhitespace, !isUntracked else { return nil }
-        let modes: [PatchMode] = switch area {
-        case .staged: [.unstage]
-        case .unstaged: [.discard, .stage]
+        let offered: [HunkAction] = switch area {
+        case .staged: [.apply(.unstage)]
+        case .unstaged: [.apply(.discard), .stash, .apply(.stage)]
         case .conflicted: []
         }
-        guard !modes.isEmpty else { return nil }
-        return HunkActions(modes: modes, selectedLines: workingCopy.selectedLines,
+        guard !offered.isEmpty else { return nil }
+        return HunkActions(offered: offered, selectedLines: workingCopy.selectedLines,
                            toggleLine: { workingCopy.toggleLine($0, hunk: $1) },
-                           perform: { mode, file, hunk, lines in
-                               if mode == .discard {
-                                   discarding = (file, hunk, lines)
-                               } else if let lines {
-                                   Task { await workingCopy.apply(lines: lines, hunk: hunk, of: file, mode: mode) }
-                               } else {
-                                   Task { await workingCopy.apply(hunk: hunk, of: file, mode: mode) }
+                           perform: { action, file, hunk, lines in
+                               switch action {
+                               case .stash:
+                                   stashName = ""
+                                   stashing = (file, hunk, lines)
+                               case .apply(.discard): discarding = (file, hunk, lines)
+                               case .apply(let mode):
+                                   Task {
+                                       if let lines {
+                                           await workingCopy.apply(lines: lines, hunk: hunk, of: file, mode: mode)
+                                       } else {
+                                           await workingCopy.apply(hunk: hunk, of: file, mode: mode)
+                                       }
+                                   }
                                }
                            })
     }
@@ -204,15 +224,19 @@ struct DiffOptionsControls: View {
     }
 }
 
+enum HunkAction: Hashable {
+    case apply(PatchMode), stash
+}
+
 /// What the hunks of the diff on screen offer: whole hunks, or the lines
 /// picked in a hunk's gutter. nil for a read-only diff.
 struct HunkActions {
-    /// In button order: Discard and Stage for Changes, Unstage for Staged.
-    let modes: [PatchMode]
+    /// In button order: Discard, Stash and Stage for Changes, Unstage for Staged.
+    let offered: [HunkAction]
     let selectedLines: [Int: Set<Int>]
     let toggleLine: (_ line: Int, _ hunk: Int) -> Void
     /// `lines` nil: the whole hunk.
-    let perform: (_ mode: PatchMode, _ file: DiffFile, _ hunk: Int, _ lines: Set<Int>?) -> Void
+    let perform: (_ action: HunkAction, _ file: DiffFile, _ hunk: Int, _ lines: Set<Int>?) -> Void
 }
 
 /// One file's diff, or why it can't be shown.
@@ -306,16 +330,11 @@ private struct HunkHeader: View {
                 .help(Text(verbatim: "@@ -\(hunk.oldStart),\(hunk.oldCount) +\(hunk.newStart),\(hunk.newCount) @@ \(hunk.section)"))
             Spacer(minLength: 0)
             if let actions {
-                ForEach(actions.modes, id: \.self) { mode in
-                    // With lines picked, what the picking was for stands out.
-                    let isMain = !picked.isEmpty && mode != .discard
-                    let button = Button {
-                        actions.perform(mode, file, index, picked.isEmpty ? nil : picked)
-                    } label: {
-                        if isMain { PrimaryLabel { title(mode, lines: picked.count) } } else { title(mode, lines: picked.count) }
-                    }
-                    if isMain { button.primaryButton() } else { button.glassButton() }
+                ViewThatFits(in: .horizontal) {
+                    buttons(actions, picked, isShort: false)
+                    buttons(actions, picked, isShort: true)
                 }
+                .layoutPriority(1)
             }
         }
         .font(.system(size: 12, weight: .medium))
@@ -327,17 +346,38 @@ private struct HunkHeader: View {
         .background(Theme.strip, in: Rectangle())
     }
 
-    private func title(_ mode: PatchMode, lines: Int) -> Text {
-        switch (mode, lines) {
-        case (.stage, 0): Text("Stage")
-        case (.unstage, 0): Text("Unstage")
-        case (.discard, 0): Text("Discard…")
-        case (.stage, 1): Text("Stage 1 line")
-        case (.unstage, 1): Text("Unstage 1 line")
-        case (.discard, 1): Text("Discard 1 line…")
-        case (.stage, _): Text("Stage \(lines) lines")
-        case (.unstage, _): Text("Unstage \(lines) lines")
-        case (.discard, _): Text("Discard \(lines) lines…")
+    /// - Parameter isShort: only the main button says how many lines.
+    private func buttons(_ actions: HunkActions, _ picked: Set<Int>, isShort: Bool) -> some View {
+        HStack(spacing: 8) {
+            ForEach(actions.offered, id: \.self) { action in
+                // With lines picked, what the picking was for stands out.
+                let isMain = !picked.isEmpty && [.apply(.stage), .apply(.unstage)].contains(action)
+                let title = title(action, lines: isShort && !isMain ? 0 : picked.count)
+                let button = Button {
+                    actions.perform(action, file, index, picked.isEmpty ? nil : picked)
+                } label: {
+                    if isMain { PrimaryLabel { title } } else { title }
+                }
+                if isMain { button.primaryButton() } else { button.glassButton() }
+            }
+        }
+        .fixedSize()
+    }
+
+    private func title(_ action: HunkAction, lines: Int) -> Text {
+        switch (action, lines) {
+        case (.apply(.stage), 0): Text("Stage")
+        case (.apply(.unstage), 0): Text("Unstage")
+        case (.apply(.discard), 0): Text("Discard…")
+        case (.stash, 0): Text("Stash…")
+        case (.apply(.stage), 1): Text("Stage 1 line")
+        case (.apply(.unstage), 1): Text("Unstage 1 line")
+        case (.apply(.discard), 1): Text("Discard 1 line…")
+        case (.stash, 1): Text("Stash 1 line…")
+        case (.apply(.stage), _): Text("Stage \(lines) lines")
+        case (.apply(.unstage), _): Text("Unstage \(lines) lines")
+        case (.apply(.discard), _): Text("Discard \(lines) lines…")
+        case (.stash, _): Text("Stash \(lines) lines…")
         }
     }
 }

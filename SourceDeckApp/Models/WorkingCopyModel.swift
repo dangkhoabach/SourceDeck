@@ -165,6 +165,11 @@ final class WorkingCopyModel {
         await model.stash(request.plan.files, message: name.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
+    /// - Parameter lines: nil for the whole hunk.
+    func stash(lines: Set<Int>?, hunk: Int, of file: DiffFile, name: String) async {
+        await model.stash(lines: lines, hunk: hunk, of: file, message: name.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
     /// Files git would delete for good go to the Trash first:
     /// untracked ones, and with the staged part, newly added files and the
     /// new side of a rename — `restore --source=HEAD` removes those outright.

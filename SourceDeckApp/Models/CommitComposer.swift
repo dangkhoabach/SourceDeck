@@ -133,6 +133,7 @@ final class CommitComposer {
         let committed = await model.write(amend ? "git commit --amend" : "git commit", logsSuccess: true) { [repository = model.repository] in
             try await repository.commit(message, amend: amend)
         }
+        await model.signing.committed(committed ? nil : model.operationError)
         guard committed else { return }
         draft = CommitDraft(pushAfterCommit: draft.pushAfterCommit)
         self.amend = false

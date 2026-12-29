@@ -143,13 +143,6 @@ public actor GitRepository {
         BranchParser.parse(try await run(BranchParser.arguments, readOnly: true).stdout)
     }
 
-    /// What git will do about signatures here, and what stands in the way.
-    public func signingStatus() async throws -> SigningStatus {
-        var status = SigningStatus.parse(try await run(SigningStatus.arguments, readOnly: true, allowedExitCodes: [0, 1]).stdout)
-        status.problem = status.findProblem(environment: git.environment, root: root, version: await version())
-        return status
-    }
-
     public func tags() async throws -> [Tag] {
         TagParser.parse(try await run(TagParser.arguments, readOnly: true).stdout)
     }
@@ -442,12 +435,14 @@ public actor GitRepository {
     }
 
     /// Lightweight without a message; annotated with one, given on stdin.
-    /// `--no-sign`: with `tag.gpgSign` on, git refuses a tag with no message.
-    public func createTag(_ name: String, at oid: String, message: String = "") async throws -> OperationOutput {
+    /// Only one with a message can be signed: git refuses a tag to be
+    /// signed that has none, also when `tag.gpgSign` asks for it.
+    public func createTag(_ name: String, at oid: String, message: String = "", signed: Bool = false) async throws -> OperationOutput {
         try Self.requireArgument(name)
         try Self.requireArgument(oid)
         if message.isEmpty { return try await write(["tag", "--no-sign", name, oid]) }
-        return try await write(["tag", "-a", name, "-F", "-", oid], stdin: Data(message.utf8), signedWhen: \.signsTags)
+        return try await write(["tag"] + (signed ? ["-s"] : ["-a", "--no-sign"]) + [name, "-F", "-", oid], stdin: Data(message.utf8),
+                               timeout: signed ? Self.signingTimeout : Self.localTimeout)
     }
 
     /// `commit` applied on top of HEAD as a new commit with its message.
@@ -498,11 +493,19 @@ public actor GitRepository {
 
     /// Like pop, but the stash stays.
     public func stashApply(_ stash: Stash) async throws -> OperationOutput {
-        try await write(["stash", "apply", stash.ref])
+        try await takeBack(["stash", "apply", stash.ref])
     }
 
     public func stashPop(_ stash: Stash) async throws -> OperationOutput {
-        try await write(["stash", "pop", stash.ref])
+        try await takeBack(["stash", "pop", stash.ref])
+    }
+
+    private func takeBack(_ arguments: [String]) async throws -> OperationOutput {
+        do {
+            return try await write(arguments)
+        } catch let error as GitCommandError where error.kind == .localChangesWouldBeOverwritten {
+            throw StashError.overLocalChanges(output: error.output)
+        }
     }
 
     /// The opposite of `commit`'s changes, staged and not committed: the
@@ -549,8 +552,8 @@ public actor GitRepository {
 
     @discardableResult
     func run(_ arguments: [String], stdin: Data? = nil, readOnly: Bool, timeout: Duration = localTimeout,
-                     allowedExitCodes: Set<Int32> = [0]) async throws -> GitResult {
-        let result = try await git.run(arguments, in: root, stdin: stdin, readOnly: readOnly, timeout: timeout)
+                     allowedExitCodes: Set<Int32> = [0], index: URL? = nil) async throws -> GitResult {
+        let result = try await git.run(arguments, in: root, stdin: stdin, readOnly: readOnly, timeout: timeout, index: index)
         guard allowedExitCodes.contains(result.exitCode) else { throw GitCommandError(arguments: arguments, result: result) }
         return result
     }

@@ -44,6 +44,14 @@ public struct Stash: Sendable, Equatable, Identifiable {
 public struct RemoteURL: Sendable, Equatable {
     public let raw: String
 
+    /// "github.com" of an https, ssh or `git@github.com:…` address; nil for a
+    /// folder.
+    public var host: String? {
+        if raw.contains("://") { return URL(string: raw)?.host()?.lowercased() }
+        guard let colon = raw.firstIndex(of: ":"), !raw[..<colon].contains("/") else { return nil }
+        return raw[..<colon].split(separator: "@").last.map { $0.lowercased() }
+    }
+
     /// `https://github.com/owner/repo(.git)` and `git@github.com:owner/repo(.git)`.
     public var gitHubWebURL: URL? {
         let path: Substring

@@ -75,6 +75,13 @@ struct RepositoryView: View {
             .sheetStyle()
         }
         .task(id: model.id) { await model.watchFileSystem() }
+        .task(id: model.id) { await model.signing.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await model.signing.refresh() }
+        }
+        .sheet(isPresented: Bindable(model.signing).isPresented) {
+            SigningSheet(signing: model.signing).sheetStyle()
+        }
         // Once its status is read, so its upstream is known.
         .task(id: model.status == nil ? nil : model.id) { await model.fetchIfStale() }
     }

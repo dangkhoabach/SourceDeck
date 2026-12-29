@@ -92,6 +92,9 @@ enum GitErrorText {
         case StashError.otherChanges: "This file has other changes on the same lines. Nothing was changed."
         case StashError.nameTaken: "Something with this name is already there. Nothing was changed."
         case StashError.fileMissing: "This file isn't in the working copy any more, so its changes have nowhere to go. Nothing was changed."
+        case StashError.linesOnStagedChanges: "These lines change what is staged and not committed, so they can't be stashed by themselves. Commit or unstage the staged part first, or stash the whole file. Nothing was changed."
+        case StashError.overLocalChanges: "Files in this stash have changes here too, so git put nothing back. Commit or stash those first, or choose Show Changes on the stash and use Apply This File, which also works beside other changes."
+        case StashPlan.Block.noCommit: "There is no commit yet to stash against. Make a first commit first."
         case StashPlan.Block.hiddenFromStatus: "git was told to hide changes to a file, and a stash would undo that. Nothing was stashed. This makes git show them again:"
         case is StashPlan.Block: "These files can't be stashed as they are now. Nothing was changed."
         case is TrashService.Failure: "A file couldn't be moved to the Trash, so the discard stopped there."
@@ -112,7 +115,10 @@ enum GitErrorText {
         case .keyFileReadableByOthers: "Other users of this Mac can read the signing key, so ssh won't use it. Run chmod 600 on the key file in Terminal, then try again."
         case .refusedByAgent: "The SSH agent refused to sign. Approve the request when it asks, then try again."
         case .programMissing(let program): "git can't find \(program), which it needs to sign. Install it, or change git's signing settings."
-        case .programFailed: "gpg couldn't sign. Its own message says why."
+        case .programCannotAsk: "gpg couldn't ask for the key's passphrase, because it has no window to ask in. Install pinentry-mac, name it as pinentry-program in ~/.gnupg/gpg-agent.conf, then try again."
+        case .programHasNoKey: "gpg doesn't have the private half of the signing key. Check user.signingkey, or import the key into gpg."
+        case .programFailed(""): "gpg couldn't sign. Its own message says why."
+        case .programFailed(let reason): "gpg couldn't sign: \(reason)"
         case .gitTooOld: "Signing with an SSH key needs git 2.34 or later."
         }
     }
@@ -127,6 +133,7 @@ enum GitErrorText {
         case ConflictError.changedMeanwhile(let path), ConflictError.markersInside(let path): path
         case StashError.stillInWorkingCopy(let stash, let files, let output): ([stash] + files + [output]).joined(separator: "\n")
         case StashError.unexpectedFiles(let stash, let files): ([stash] + files).joined(separator: "\n")
+        case StashError.overLocalChanges(let output): output
         case is StashError: ""
         case StashPlan.Block.hiddenFromStatus(let path): "git update-index --no-skip-worktree --no-assume-unchanged -- \(path)"
         case let block as StashPlan.Block: StashText.reason(block)

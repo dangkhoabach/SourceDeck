@@ -13,6 +13,8 @@ enum AppSettings {
     static let fileListLayoutKey = "fileListLayout"
     static let showsCommitPreviewKey = "showsCommitPreview"
     static let cloneParentFolderKey = "cloneParentFolder"
+    /// On until turned off.
+    static let showsSignaturesKey = "showsSignatures"
 
     /// `/usr/bin/git` unless the user chose another one; read at launch.
     static var gitPath: String {

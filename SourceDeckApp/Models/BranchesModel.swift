@@ -76,13 +76,13 @@ final class BranchesModel {
     }
 
     /// Annotated when it has a message.
-    func createTag(_ name: String, message: String, at commit: Commit) async {
+    func createTag(_ name: String, message: String, signed: Bool = false, at commit: Commit) async {
         let name = name.trimmingCharacters(in: .whitespaces)
         let message = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return }
-        await model.write("git tag\(message.isEmpty ? "" : " -a") \(name) \(commit.shortOID)", logsSuccess: true) {
+        await model.write("git tag\(message.isEmpty ? "" : signed ? " -s" : " -a") \(name) \(commit.shortOID)", logsSuccess: true) {
             [repository = model.repository] in
-            try await repository.createTag(name, at: commit.oid, message: message)
+            try await repository.createTag(name, at: commit.oid, message: message, signed: signed)
         }
     }
 

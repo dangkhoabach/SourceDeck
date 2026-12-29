@@ -146,7 +146,7 @@ import Testing
         #expect(try await repo.run("cat-file", "-t", "light") == "commit\n")
         // One with a message is still signed: here that fails, with no gpg.
         await #expect(throws: GitCommandError.self) {
-            try await repo.repository.createTag("notes", at: one.oid, message: "First release")
+            try await repo.repository.createTag("notes", at: one.oid, message: "First release", signed: true)
         }
     }
 

@@ -72,7 +72,7 @@ struct NoticeStrip: View {
             Spacer(minLength: 0)
             Button(action: undo) {
                 switch notice {
-                case .stashed: Text("Undo")
+                case .stashed, .stashedLines: Text("Undo")
                 case .dropped: Text("Put Back")
                 }
             }
@@ -92,7 +92,7 @@ struct NoticeStrip: View {
 
     private var icon: String {
         switch notice {
-        case .stashed: "tray.and.arrow.down"
+        case .stashed, .stashedLines: "tray.and.arrow.down"
         case .dropped: "trash"
         }
     }
@@ -102,6 +102,7 @@ struct NoticeStrip: View {
         case .stashed(let stash):
             stash.plan.files.count == 1 ? Text("1 file is in the stash “\(stash.name)”.")
                 : Text("\(stash.plan.files.count) files are in the stash “\(stash.name)”.")
+        case .stashedLines(let stash): Text("The lines are in the stash “\(stash.name)”.")
         case .dropped(let stash): Text("Dropped the stash “\(stash.message)”.")
         }
     }

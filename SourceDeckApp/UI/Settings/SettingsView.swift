@@ -64,6 +64,7 @@ struct SettingsView: View {
 
             if let list = services.repositories {
                 AccountsSection(list: list)
+                SigningSection(list: list)
             }
 
             Section("Git") {

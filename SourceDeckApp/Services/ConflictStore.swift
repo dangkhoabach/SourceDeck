@@ -61,6 +61,12 @@ struct ConflictStore: Sendable {
         directory.appendingPathComponent("Staging/\(repository).json")
     }
 
+    /// What a repository's `.git/config` said before signing was turned on in
+    /// it, until it is turned off again.
+    func signingBackup(repository: String) -> URL {
+        directory.appendingPathComponent("Signing/\(repository).json")
+    }
+
     /// Copies the file out of the way of the version about to replace it.
     /// - Returns: the copy; nil when there is no file.
     func backUp(_ path: String, in root: URL, repository: String) throws -> URL? {

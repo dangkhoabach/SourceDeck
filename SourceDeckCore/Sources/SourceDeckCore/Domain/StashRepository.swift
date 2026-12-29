@@ -18,6 +18,11 @@ public enum StashError: Error, Equatable, Sendable {
     case nameTaken
     /// Its changes are to a file that isn't on disk.
     case fileMissing
+    /// Lines that change what is staged and not committed: git has no commit
+    /// to take them from. Nothing was changed.
+    case linesOnStagedChanges
+    /// git takes a stash back only onto files with no changes of their own.
+    case overLocalChanges(output: String)
 }
 
 /// One path of the index as `git update-index --index-info` takes it back.
@@ -212,7 +217,7 @@ extension GitRepository {
         }
     }
 
-    private static func stashedFileError(_ error: GitCommandError) -> StashError? {
+    static func stashedFileError(_ error: GitCommandError) -> StashError? {
         func says(_ words: String...) -> Bool { words.contains { error.output.contains($0) } }
         // In git's words for a file, then for a file or a link where its folder should be.
         if says("already exists in working directory", "Not a directory", "beyond a symbolic link") { return .nameTaken }
@@ -223,7 +228,7 @@ extension GitRepository {
     // MARK: - Steps
 
     /// "stash@{2}" for a stash by its commit.
-    private func reference(of oid: String) async throws -> String {
+    func reference(of oid: String) async throws -> String {
         let list = try await run(["stash", "list", "--format=%H"], readOnly: true).stdoutText.split(separator: "\n")
         guard let position = list.firstIndex(where: { $0 == oid }) else { throw StashError.stashNotFound }
         return "stash@{\(position)}"

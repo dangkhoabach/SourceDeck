@@ -53,10 +53,11 @@ Three things set it apart from a general-purpose client:
   close, with a checkbox per folder that stages everything under it. The diff
   stages, unstages or discards a whole hunk or only the lines picked in its
   gutter; changed words are marked inside a line; context and whitespace can
-  be changed. The files you pick can be stashed on their own, from their menu:
-  everything else keeps its contents and stays staged as it was, and one click
-  takes it back. The list follows changes made in other apps within a second,
-  and stays quiet while a build writes into ignored folders.
+  be changed. The files you pick can be stashed on their own, from their menu,
+  and so can a hunk or picked lines, from the diff: everything else keeps its
+  contents and stays staged as it was, and one click takes it back. The list
+  follows changes made in other apps within a second, and stays quiet while a
+  build writes into ignored folders.
 - **Conflicts** settled side by side: every conflict in a file shows what the
   other side has, what is on this Mac and what both started from, named by
   what they are (a branch, your commit, the stash) and never "ours" and
@@ -71,6 +72,17 @@ Three things set it apart from a general-purpose client:
   (⏎ adds one, ⇥ / ⇧⇥ change its level), raw text when preferred, the reason
   Commit is greyed out, amend while the last commit is still local, push after
   commit. Drafts are kept per repository across launches.
+- **Commit signing**: a seal beside Commit shows whether this repository's
+  commits are signed, and opens the rest: which key, a test that signs without
+  committing, and turning SSH signing on or off for this repository with the
+  commands it runs shown first. A key can come from `~/.ssh` or an SSH agent.
+  An existing GPG or S/MIME setup is used as it is. When signing fails, the
+  app says why and what to do; the message you wrote stays.
+- **Signatures in History**: signed commits carry a mark, checked in the
+  background: verified, signed by someone other than the committer, by a key
+  you don't know, changed since, expired or revoked. Whom you trust is git's
+  own allowed signers file if you have one, or a list the app keeps, which you
+  add to from a commit.
 - **History** (⌘2): 200 commits at a time, refs by kind, search by message,
   author or path, each commit's files (list or tree) and diff, copy SHA or
   message, open on GitHub, reuse a message. A graph of branches and merges
@@ -123,6 +135,10 @@ Three things set it apart from a general-purpose client:
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/history-dark.webp"><img src="docs/screenshots/history-light.webp" alt="History with a commit's message, files and diff"></picture>
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/signatures-dark.webp"><img src="docs/screenshots/signatures-light.webp" alt="History with a mark on every signed commit: verified, signed by someone else, by an unknown key, changed since"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/signing-dark.webp"><img src="docs/screenshots/signing-light.webp" alt="Commit signing: on for this repository with an SSH key, and the test says it works"></picture>
+
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/conflict-dark.webp"><img src="docs/screenshots/conflict-light.webp" alt="A conflict with the version before, on the remote and on this Mac side by side"></picture>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/stash-dark.webp"><img src="docs/screenshots/stash-light.webp" alt="Inside a stash: three files, one of them just applied, with Undo"></picture>
@@ -140,13 +156,21 @@ Finder, Terminal and the installed editors.
   file edited in another program meanwhile is copied to the app's folder in
   Application Support before it is replaced (kept 30 days); and a settled
   file can go back to its conflict until the commit.
+- A hunk or lines leave the working copy only once the stash is in git's list.
+  What is staged isn't touched.
 - Stashing some files moves the staged changes of the others out of the way for
   a moment, because git would take them too. They are noted on disk first, and
   staged again should the app or git end in between.
 - No force push, no `git clean`, no `branch -D`. A hard reset only comes from
   Reset to Here › Hard, asked twice, with every change stashed first. The app
-  never edits `.gitconfig` and never commits, pushes or creates a branch on its
-  own; a revert or merge it starts waits for the composer's commit.
+  never commits, pushes or creates a branch on its own; a revert or merge it
+  starts waits for the composer's commit.
+- The app never edits `~/.gitconfig`. The only settings it writes are those for
+  signing (`gpg.format`, `user.signingkey`, `commit.gpgsign`, `tag.gpgsign`), in
+  the `.git/config` of the open repository, when you click Turn On or Turn Off
+  and after showing the exact commands. Turning off puts back what was there.
+- It never reads a private key, never skips signing where it is on, and offers
+  no way to commit without it.
 - Hooks run on every commit (`--no-verify` is never used).
 - git never prompts: missing credentials fail at once with git's own message,
   and the app asks instead (HTTPS). The account goes to git's own credential
@@ -223,11 +247,12 @@ rebuild.
 
 `SourceDeckCore` is a headless Swift package (git process runner,
 parsers, patch building, commit message rules, GRDB storage). Both test
-suites run on throwaway repositories with the real git — nothing is mocked:
+suites run on throwaway repositories with the real git and SSH keys made for
+the test. Only `gpg` is a stand-in, because a Mac doesn't come with one:
 
 ```bash
-cd SourceDeckCore && swift test                                        # 318 tests
-xcodebuild -project SourceDeck.xcodeproj -scheme SourceDeckApp test    # 81 tests
+cd SourceDeckCore && swift test                                        # 361 tests
+xcodebuild -project SourceDeck.xcodeproj -scheme SourceDeckApp test    # 93 tests
 ```
 
 The only third-party dependency is [GRDB](https://github.com/groue/GRDB.swift),

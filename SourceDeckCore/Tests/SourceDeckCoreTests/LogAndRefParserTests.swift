@@ -109,6 +109,12 @@ import Testing
     }
 
     @Test(arguments: [
+        ("https://user@GitHub.com/a/b.git", "github.com"), ("ssh://git@git.example.com:2222/a/b.git", "git.example.com"),
+        ("git@gitlab.com:a/b.git", "gitlab.com"), ("work:a/b", "work"), ("/Users/x/remote.git", nil), ("../a:b/remote", nil),
+    ] as [(String, String?)])
+    func hostOfARemote(raw: String, host: String?) { #expect(RemoteURL(raw: raw).host == host) }
+
+    @Test(arguments: [
         ("https://github.com/dangkhoabach/MyWebsite.git", "https://github.com/dangkhoabach/MyWebsite"),
         ("https://github.com/dangkhoabach/MyWebsite", "https://github.com/dangkhoabach/MyWebsite"),
         ("git@github.com:dangkhoabach/SignalBar.git", "https://github.com/dangkhoabach/SignalBar"),
